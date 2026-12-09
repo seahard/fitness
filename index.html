@@ -13,6 +13,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, doc, setDoc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyC6IVVpFoZuawKLHVT8R3wXhp3XUnTqaFE",
@@ -25,16 +26,31 @@
         };
 
         window.fbReady = false;
+        window.fbCurrentUid = null;
+
         try {
             const app = initializeApp(firebaseConfig);
             const db = getFirestore(app);
+            const auth = getAuth(app);
+
             window.fbDb = db;
+            window.fbAuth = auth;
             window.fbDoc = doc;
             window.fbSetDoc = setDoc;
             window.fbGetDoc = getDoc;
             window.fbCollection = collection;
             window.fbGetDocs = getDocs;
+            window.fbSignInEmail = signInWithEmailAndPassword;
+            window.fbSignOut = signOut;
             window.fbReady = true;
+
+            onAuthStateChanged(auth, (user) => {
+                window.fbCurrentUid = user ? user.uid : null;
+                if (typeof window.onAuthStateChangedCallback === 'function') {
+                    window.onAuthStateChangedCallback(user);
+                }
+            });
+
             if (typeof window.onFirebaseInit === 'function') {
                 window.onFirebaseInit();
             }
@@ -452,7 +468,12 @@
                 <div style="display: flex; flex-direction: column; gap: 14px;">
                     <div>
                         <label>Sporcu Seçiniz</label>
-                        <select id="loginUserSelect"></select>
+                        <select id="loginUserSelect" onchange="onLoginUserSelectChange()"></select>
+                    </div>
+
+                    <div>
+                        <label>E-Posta (Firebase Auth)</label>
+                        <input type="email" id="loginEmail" placeholder="ornek@mail.com">
                     </div>
 
                     <div>
@@ -804,210 +825,82 @@
     <script>
         const EXERCISE_DATABASE = {
             "Göğüs": [
-                        "Barbell Bench Press",
-                        "Incline Barbell Bench Press",
-                        "Decline Barbell Bench Press",
-                        "Dumbbell Bench Press",
-                        "Incline Dumbbell Bench Press",
-                        "Decline Dumbbell Bench Press",
-                        "Chest Press Machine",
-                        "Incline Chest Press Machine",
-                        "Decline Chest Press Machine",
-                        "Dumbbell Fly",
-                        "Incline Dumbbell Fly",
-                        "Cable Crossover",
-                        "Low Cable Crossover",
-                        "High Cable Crossover",
-                        "Single-Arm Cable Crossover",
-                        "Chest Dips",
-                        "Machine Dips",
-                        "Push-Up",
-                        "Decline Push-Up",
-                        "Incline Push-Up",
-                        "Pec Deck Fly",
-                        "Machine Chest Fly",
-                        "Landmine Press",
-                        "Smith Machine Bench Press",
-                        "Cable Chest Press (Standing)",
-                        "Dumbbell Pullover"
+                "Barbell Bench Press", "Incline Barbell Bench Press", "Decline Barbell Bench Press",
+                "Dumbbell Bench Press", "Incline Dumbbell Bench Press", "Decline Dumbbell Bench Press",
+                "Chest Press Machine", "Incline Chest Press Machine", "Decline Chest Press Machine",
+                "Dumbbell Fly", "Incline Dumbbell Fly", "Cable Crossover", "Low Cable Crossover",
+                "High Cable Crossover", "Single-Arm Cable Crossover", "Chest Dips", "Machine Dips",
+                "Push-Up", "Decline Push-Up", "Incline Push-Up", "Pec Deck Fly", "Machine Chest Fly",
+                "Landmine Press", "Smith Machine Bench Press", "Cable Chest Press (Standing)", "Dumbbell Pullover"
             ],
             "Sırt": [
-                        "Pull-Up (Barfiks)",
-                        "Chin-Up",
-                        "Neutral Grip Pull-Up",
-                        "Lat Pulldown (Wide Grip)",
-                        "Lat Pulldown (Close Grip / V-Bar)",
-                        "Neutral Grip Lat Pulldown",
-                        "Reverse Grip Lat Pulldown",
-                        "Barbell Bent-Over Row",
-                        "Underhand Barbell Row",
-                        "Dumbbell One-Arm Row",
-                        "T-Bar Row",
-                        "Seated Cable Row",
-                        "Wide Grip Seated Cable Row",
-                        "Low Row Machine",
-                        "High Row Machine",
-                        "Straight-Arm Pulldown",
-                        "Chest-Supported Row",
-                        "Inverted Row (Bodyweight)",
-                        "Deadlift (Conventional)",
-                        "Rack Pull",
-                        "Hyperextension",
-                        "Incline Dumbbell Row",
-                        "Rear Delt Machine Fly"
+                "Pull-Up (Barfiks)", "Chin-Up", "Neutral Grip Pull-Up", "Lat Pulldown (Wide Grip)",
+                "Lat Pulldown (Close Grip / V-Bar)", "Neutral Grip Lat Pulldown", "Reverse Grip Lat Pulldown",
+                "Barbell Bent-Over Row", "Underhand Barbell Row", "Dumbbell One-Arm Row", "T-Bar Row",
+                "Seated Cable Row", "Wide Grip Seated Cable Row", "Low Row Machine", "High Row Machine",
+                "Straight-Arm Pulldown", "Chest-Supported Row", "Inverted Row (Bodyweight)",
+                "Deadlift (Conventional)", "Rack Pull", "Hyperextension", "Incline Dumbbell Row", "Rear Delt Machine Fly"
             ],
             "Omuz": [
-                        "Barbell Overhead Press (Military Press)",
-                        "Push Press",
-                        "Dumbbell Shoulder Press",
-                        "Seated Dumbbell Shoulder Press",
-                        "Arnold Press",
-                        "Dumbbell Lateral Raise",
-                        "Cable Lateral Raise",
-                        "Machine Lateral Raise",
-                        "Bent-Over Rear Delt Fly",
-                        "Reverse Pec Deck Fly",
-                        "Rear Delt Machine Fly",
-                        "Face Pull",
-                        "Cable Rear Delt Fly",
-                        "Dumbbell Front Raise",
-                        "Plate Front Raise",
-                        "Cable Front Raise",
-                        "Barbell Shrug",
-                        "Dumbbell Shrug",
-                        "Upright Row",
-                        "Landmine Press (Shoulder)"
+                "Barbell Overhead Press (Military Press)", "Push Press", "Dumbbell Shoulder Press",
+                "Seated Dumbbell Shoulder Press", "Arnold Press", "Dumbbell Lateral Raise",
+                "Cable Lateral Raise", "Machine Lateral Raise", "Bent-Over Rear Delt Fly",
+                "Reverse Pec Deck Fly", "Rear Delt Machine Fly", "Face Pull", "Cable Rear Delt Fly",
+                "Dumbbell Front Raise", "Plate Front Raise", "Cable Front Raise", "Barbell Shrug",
+                "Dumbbell Shrug", "Upright Row", "Landmine Press (Shoulder)"
             ],
             "Ön Kol": [
-                        "Barbell Biceps Curl",
-                        "EZ-Bar Curl",
-                        "Z-Bar Curl",
-                        "Close-Grip EZ-Bar Curl",
-                        "Dumbbell Biceps Curl",
-                        "Incline Dumbbell Biceps Curl",
-                        "Hammer Curl",
-                        "Cross-Body Hammer Curl",
-                        "Preacher Curl (EZ-Bar)",
-                        "Dumbbell Preacher Curl",
-                        "Concentration Curl",
-                        "Cable Biceps Curl",
-                        "High Cable (Cali) Curl",
-                        "Zottman Curl",
-                        "Incline Hammer Curl"
+                "Barbell Biceps Curl", "EZ-Bar Curl", "Z-Bar Curl", "Close-Grip EZ-Bar Curl",
+                "Dumbbell Biceps Curl", "Incline Dumbbell Biceps Curl", "Hammer Curl",
+                "Cross-Body Hammer Curl", "Preacher Curl (EZ-Bar)", "Dumbbell Preacher Curl",
+                "Concentration Curl", "Cable Biceps Curl", "High Cable (Cali) Curl", "Zottman Curl", "Incline Hammer Curl"
             ],
             "Arka Kol": [
-                        "Cable Triceps Pushdown (Straight Bar)",
-                        "Cable Rope Pushdown",
-                        "Overhead Cable Triceps Extension",
-                        "Skull Crusher (EZ-Bar)",
-                        "Dumbbell Skull Crusher",
-                        "Overhead Dumbbell Extension",
-                        "Close-Grip Bench Press",
-                        "Triceps Dips",
-                        "Bench Dips",
-                        "Kickback (Dumbbell)",
-                        "Cable Kickback",
-                        "Tate Press",
-                        "Close-Grip Pushdown (Rope)"
+                "Cable Triceps Pushdown (Straight Bar)", "Cable Rope Pushdown", "Overhead Cable Triceps Extension",
+                "Skull Crusher (EZ-Bar)", "Dumbbell Skull Crusher", "Overhead Dumbbell Extension",
+                "Close-Grip Bench Press", "Triceps Dips", "Bench Dips", "Kickback (Dumbbell)",
+                "Cable Kickback", "Tate Press", "Close-Grip Pushdown (Rope)"
             ],
             "Ön Bacak": [
-                        "Barbell Back Squat",
-                        "Front Squat",
-                        "Goblet Squat",
-                        "Hack Squat",
-                        "Leg Press",
-                        "45-Degree Leg Press",
-                        "Leg Extension",
-                        "Walking Lunge",
-                        "Reverse Lunge",
-                        "Bulgarian Split Squat",
-                        "Step-Up",
-                        "Sissy Squat",
-                        "Sled Push",
-                        "Wall Sit"
+                "Barbell Back Squat", "Front Squat", "Goblet Squat", "Hack Squat", "Leg Press",
+                "45-Degree Leg Press", "Leg Extension", "Walking Lunge", "Reverse Lunge",
+                "Bulgarian Split Squat", "Step-Up", "Sissy Squat", "Sled Push", "Wall Sit"
             ],
             "Arka Bacak": [
-                        "Conventional Deadlift",
-                        "Sumo Deadlift",
-                        "Romanian Deadlift (RDL)",
-                        "Dumbbell Romanian Deadlift",
-                        "Stiff-Legged Deadlift",
-                        "Lying Leg Curl",
-                        "Seated Leg Curl",
-                        "Standing Leg Curl",
-                        "Good Morning",
-                        "Nordic Hamstring Curl",
-                        "Swiss Ball Hamstring Curl"
+                "Conventional Deadlift", "Sumo Deadlift", "Romanian Deadlift (RDL)",
+                "Dumbbell Romanian Deadlift", "Stiff-Legged Deadlift", "Lying Leg Curl",
+                "Seated Leg Curl", "Standing Leg Curl", "Good Morning", "Nordic Hamstring Curl", "Swiss Ball Hamstring Curl"
             ],
             "Kalça": [
-                        "Barbell Hip Thrust",
-                        "Machine Hip Thrust",
-                        "Glute Bridge",
-                        "Barbell Glute Bridge",
-                        "Cable Glute Kickback",
-                        "Smith Machine Kickback",
-                        "Hip Abduction Machine(İç Bacak)",
-                        "Hip Adduction Machine(Dış Bacak)",
-                        "Cable Hip Abduction",
-                        "Hyper-Extension (Glute-Focused)",
-                        "Cable Pull-Through",
-                        "Band Hip Thrust"
+                "Barbell Hip Thrust", "Machine Hip Thrust", "Glute Bridge", "Barbell Glute Bridge",
+                "Cable Glute Kickback", "Smith Machine Kickback", "Hip Abduction Machine(İç Bacak)",
+                "Hip Adduction Machine(Dış Bacak)", "Cable Hip Abduction", "Hyper-Extension (Glute-Focused)",
+                "Cable Pull-Through", "Band Hip Thrust"
             ],
             "Karın": [
-                        "Crunch",
-                        "Cable Crunch",
-                        "Decline Crunch",
-                        "Hanging Leg Raise",
-                        "Hanging Knee Raise",
-                        "Captain's Chair Leg Raise",
-                        "Lying Leg Raise",
-                        "Plank",
-                        "Side Plank",
-                        "Ab Wheel Rollout",
-                        "Russian Twist",
-                        "Woodchopper (Cable)",
-                        "Toes to Bar",
-                        "Sit-up",
-                        "Decline Sit-up",
-                        "V-Sit Up",
-                        "Bicycle Crunch",
-                        "Hanging Windshield Wipers"
+                "Crunch", "Cable Crunch", "Decline Crunch", "Hanging Leg Raise", "Hanging Knee Raise",
+                "Captain's Chair Leg Raise", "Lying Leg Raise", "Plank", "Side Plank", "Ab Wheel Rollout",
+                "Russian Twist", "Woodchopper (Cable)", "Toes to Bar", "Sit-up", "Decline Sit-up",
+                "V-Sit Up", "Bicycle Crunch", "Hanging Windshield Wipers"
             ],
             "Bilek ve Ön Kol": [
-                        "Barbell Wrist Curl",
-                        "Reverse Barbell Wrist Curl",
-                        "Dumbbell Wrist Curl",
-                        "Farmer's Walk",
-                        "Plate Pinch Hold",
-                        "Dead Hang (Barfiks Barında Asılı Kalma)",
-                        "Reverse Curl (Barbell)",
-                        "Wrist Roller"
+                "Barbell Wrist Curl", "Reverse Barbell Wrist Curl", "Dumbbell Wrist Curl",
+                "Farmer's Walk", "Plate Pinch Hold", "Dead Hang (Barfiks Barında Asılı Kalma)",
+                "Reverse Curl (Barbell)", "Wrist Roller"
             ],
             "Calves (Baldır)": [
-                        "Standing Calf Raise",
-                        "Seated Calf Raise",
-                        "Leg Press Calf Raise",
-                        "Donkey Calf Raise",
-                        "Single-Leg Calf Raise",
-                        "Box Calf Raise"
+                "Standing Calf Raise", "Seated Calf Raise", "Leg Press Calf Raise",
+                "Donkey Calf Raise", "Single-Leg Calf Raise", "Box Calf Raise"
             ],
             "Kardiyo": [
-                        "Treadmill Walk (Normal Yürüyüş)",
-                        "Incline Treadmill Walk (Rampalı/Eğimli Yürüyüş)",
-                        "Treadmill Run (Koşu)",
-                        "Elliptical Trainer (Eliptik Bisiklet)",
-                        "Stationary Bike / Upright Bike (Dikey Bisiklet)",
-                        "Recumbent Bike (Yatay Bisiklet)",
-                        "Spinning Bike (Spinning Bisikleti)",
-                        "Rowing Machine (Kürek Makinesi)",
-                        "Stair Climber / StairMaster (Merdiven Makinesi)",
-                        "Jump Rope (İp Atlama)",
-                        "Jumping Jacks",
-                        "Burpees",
-                        "Mountain Climbers",
-                        "Battle Ropes"
+                "Treadmill Walk (Normal Yürüyüş)", "Incline Treadmill Walk (Rampalı/Eğimli Yürüyüş)",
+                "Treadmill Run (Koşu)", "Elliptical Trainer (Eliptik Bisiklet)",
+                "Stationary Bike / Upright Bike (Dikey Bisiklet)", "Recumbent Bike (Yatay Bisiklet)",
+                "Spinning Bike (Spinning Bisikleti)", "Rowing Machine (Kürek Makinesi)",
+                "Stair Climber / StairMaster (Merdiven Makinesi)", "Jump Rope (İp Atlama)",
+                "Jumping Jacks", "Burpees", "Mountain Climbers", "Battle Ropes"
             ]
-};
+        };
 
         const HEALTH_FIELDS = ["weight", "fat", "waist", "hip", "shoulder", "arm", "thigh", "neck"];
         const HEALTH_LABELS = {
@@ -1022,6 +915,7 @@
         };
 
         let currentUser = null;
+        let currentUid = null;
         let selectedProgramId = null;
         let selectedAddExerciseName = "";
         let editingExerciseIndex = null;
@@ -1029,9 +923,56 @@
         let hasUnsyncedChanges = false;
         let isSyncingNow = false;
 
+        function getActiveFirestoreDocId() {
+            return currentUid || window.fbCurrentUid || currentUser;
+        }
+
+        function resolveUsernameForUid(uid, email = "") {
+            const usersDb = getUsersDB();
+            if (usersDb[uid]) return uid;
+            if (email) {
+                const matched = Object.keys(usersDb).find(u => (usersDb[u]?.email || "").toLowerCase() === email.toLowerCase());
+                if (matched) return matched;
+            }
+            if (usersDb["Yavuz"]) return "Yavuz";
+            return currentUser || uid;
+        }
+
+        function mergeUserDataPreferringLarger(localData, cloudData) {
+            const loc = {
+                programs: Array.isArray(localData?.programs) ? localData.programs : [],
+                history: Array.isArray(localData?.history) ? localData.history : [],
+                health: Array.isArray(localData?.health) ? localData.health : []
+            };
+            const cld = {
+                programs: Array.isArray(cloudData?.programs) ? cloudData.programs : [],
+                history: Array.isArray(cloudData?.history) ? cloudData.history : [],
+                health: Array.isArray(cloudData?.health) ? cloudData.health : []
+            };
+
+            return {
+                programs: loc.programs.length >= cld.programs.length ? loc.programs : cld.programs,
+                history: loc.history.length >= cld.history.length ? loc.history : cld.history,
+                health: loc.health.length >= cld.health.length ? loc.health : cld.health
+            };
+        }
+
+        window.onAuthStateChangedCallback = function(user) {
+            if (user) {
+                currentUid = user.uid;
+            } else {
+                currentUid = null;
+            }
+        };
+
         window.onFirebaseInit = async function() {
+            if (window.fbCurrentUid) {
+                currentUid = window.fbCurrentUid;
+            }
             await pullAllUsersFromCloud();
             populateLoginUserDropdown();
+            onLoginUserSelectChange();
+
             if (currentUser) {
                 if (hasUnsyncedChanges) {
                     await syncToCloud(false);
@@ -1045,12 +986,14 @@
         document.addEventListener("DOMContentLoaded", async () => {
             initDefaultUser();
             populateLoginUserDropdown();
+            onLoginUserSelectChange();
             setTodayDates();
             updateSyncIndicator();
 
             if (window.fbReady) {
                 await pullAllUsersFromCloud();
                 populateLoginUserDropdown();
+                onLoginUserSelectChange();
             }
         });
 
@@ -1065,6 +1008,16 @@
                 syncToCloud(false);
             }
         });
+
+        function onLoginUserSelectChange() {
+            const username = document.getElementById("loginUserSelect")?.value;
+            const emailInput = document.getElementById("loginEmail");
+            if (!username || !emailInput) return;
+            const db = getUsersDB();
+            if (db[username]?.email && !emailInput.value.trim()) {
+                emailInput.value = db[username].email;
+            }
+        }
 
         function updateSyncIndicator() {
             const indicator = document.getElementById("globalSyncIndicator");
@@ -1101,7 +1054,7 @@
             syncToCloud(true);
         }
 
-        // BULUT SENKRONİZASYONU (FIRESTORE)
+        // BULUT SENKRONİZASYONU (FIRESTORE -> fitness_users/{uid})
         async function syncToCloud(showNotification = false) {
             if (!currentUser) return;
             if (!window.fbReady || !window.fbDb) {
@@ -1113,30 +1066,53 @@
                 return;
             }
 
+            const docId = getActiveFirestoreDocId();
+            if (!docId) return;
+
             isSyncingNow = true;
             updateSyncIndicator();
 
             try {
                 const usersDb = getUsersDB();
                 const userProfile = usersDb[currentUser] || {};
-                const userData = getUserData(currentUser);
+                const localData = getUserData(currentUser);
+
+                const uidRef = window.fbDoc(window.fbDb, "fitness_users", docId);
+                let finalData = localData;
+
+                try {
+                    const existingSnap = await window.fbGetDoc(uidRef);
+                    if (existingSnap.exists()) {
+                        finalData = mergeUserDataPreferringLarger(localData, existingSnap.data());
+                    } else if (docId !== currentUser) {
+                        const legacySnap = await window.fbGetDoc(window.fbDoc(window.fbDb, "fitness_users", currentUser));
+                        if (legacySnap.exists()) {
+                            finalData = mergeUserDataPreferringLarger(localData, legacySnap.data());
+                        }
+                    }
+                } catch (readErr) {
+                    console.warn("Pre-sync check warning:", readErr);
+                }
+
+                localStorage.setItem(`fbr_user_${currentUser}`, JSON.stringify(finalData));
 
                 const payload = {
+                    uid: currentUid || window.fbCurrentUid || null,
                     username: currentUser,
+                    email: userProfile.email || "",
                     profile: userProfile,
-                    programs: userData.programs || [],
-                    history: userData.history || [],
-                    health: userData.health || [],
+                    programs: finalData.programs || [],
+                    history: finalData.history || [],
+                    health: finalData.health || [],
                     updatedAt: new Date().toISOString()
                 };
 
-                const userRef = window.fbDoc(window.fbDb, "fitness_users", currentUser);
-                await window.fbSetDoc(userRef, payload, { merge: true });
+                await window.fbSetDoc(uidRef, payload, { merge: true });
 
                 isSyncingNow = false;
                 markClean();
                 if (showNotification) {
-                    showToast("Tüm veriler buluta başarıyla senkronize edildi!", "info");
+                    showToast(`Veriler buluta senkronize edildi (${docId})!`, "info");
                 }
             } catch (err) {
                 console.error("Cloud sync failed:", err);
@@ -1157,20 +1133,24 @@
                 let changed = false;
 
                 snapshot.forEach(docSnap => {
-                    const uname = docSnap.id;
+                    const docId = docSnap.id;
                     const data = docSnap.data();
-                    if (data && data.profile) {
-                        localUsers[uname] = data.profile;
+                    if (!data) return;
+
+                    const mappedUsername = data.username || resolveUsernameForUid(docId, data.email || "");
+                    if (data.profile && mappedUsername) {
+                        localUsers[mappedUsername] = {
+                            ...(localUsers[mappedUsername] || {}),
+                            ...data.profile
+                        };
                         changed = true;
                     }
-                    if (data && (data.programs || data.history || data.health)) {
-                        const existingLocal = getUserData(uname);
-                        if (!hasUnsyncedChanges || uname !== currentUser) {
-                            localStorage.setItem(`fbr_user_${uname}`, JSON.stringify({
-                                programs: data.programs || existingLocal.programs || [],
-                                history: data.history || existingLocal.history || [],
-                                health: data.health || existingLocal.health || []
-                            }));
+
+                    if (mappedUsername && (data.programs || data.history || data.health)) {
+                        const existingLocal = getUserData(mappedUsername);
+                        const merged = mergeUserDataPreferringLarger(existingLocal, data);
+                        if (!hasUnsyncedChanges || mappedUsername !== currentUser) {
+                            localStorage.setItem(`fbr_user_${mappedUsername}`, JSON.stringify(merged));
                         }
                     }
                 });
@@ -1185,23 +1165,34 @@
 
         async function pullUserDataFromCloud(username) {
             if (!window.fbReady || !window.fbDb || !navigator.onLine) return false;
+            const uid = currentUid || window.fbCurrentUid;
+            const localData = getUserData(username);
+
             try {
-                const userRef = window.fbDoc(window.fbDb, "fitness_users", username);
-                const snap = await window.fbGetDoc(userRef);
-                if (snap.exists()) {
-                    const data = snap.data();
-                    if (data.profile) {
-                        const usersDb = getUsersDB();
-                        usersDb[username] = data.profile;
-                        localStorage.setItem("fbr_users_db", JSON.stringify(usersDb));
+                if (uid) {
+                    const uidRef = window.fbDoc(window.fbDb, "fitness_users", uid);
+                    const snap = await window.fbGetDoc(uidRef);
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (data.profile) {
+                            const usersDb = getUsersDB();
+                            usersDb[username] = { ...(usersDb[username] || {}), ...data.profile };
+                            localStorage.setItem("fbr_users_db", JSON.stringify(usersDb));
+                        }
+                        const merged = mergeUserDataPreferringLarger(localData, data);
+                        localStorage.setItem(`fbr_user_${username}`, JSON.stringify(merged));
+                        markClean();
+                        return true;
                     }
-                    const cloudUserData = {
-                        programs: Array.isArray(data.programs) ? data.programs : [],
-                        history: Array.isArray(data.history) ? data.history : [],
-                        health: Array.isArray(data.health) ? data.health : []
-                    };
-                    localStorage.setItem(`fbr_user_${username}`, JSON.stringify(cloudUserData));
-                    markClean();
+                }
+
+                // UID belgesi henüz yoksa legacy kullanıcı adından okumayı dene
+                const legacyRef = window.fbDoc(window.fbDb, "fitness_users", username);
+                const legacySnap = await window.fbGetDoc(legacyRef);
+                if (legacySnap.exists()) {
+                    const data = legacySnap.data();
+                    const merged = mergeUserDataPreferringLarger(localData, data);
+                    localStorage.setItem(`fbr_user_${username}`, JSON.stringify(merged));
                     return true;
                 }
             } catch (err) {
@@ -1245,7 +1236,6 @@
             }
         }
 
-        // MENÜDEN ÇIKARKEN POP-UP OLMADAN OTOMATİK SENKRONİZASYON
         function navigateTo(viewId) {
             if (currentUser && hasUnsyncedChanges) {
                 syncToCloud(false);
@@ -1340,42 +1330,86 @@
             Object.keys(db).forEach(u => {
                 select.innerHTML += `<option value="${u}">${u}</option>`;
             });
-            if (prevVal && db[prevVal]) select.value = prevVal;
+            if (prevVal && db[prevVal]) {
+                select.value = prevVal;
+            } else if (db["Yavuz"]) {
+                select.value = "Yavuz";
+            }
         }
 
         async function handleLogin() {
-            const username = document.getElementById("loginUserSelect").value;
+            const selectedUsername = document.getElementById("loginUserSelect").value;
+            const emailInput = document.getElementById("loginEmail").value.trim();
             const pass = document.getElementById("loginPassword").value;
-
-            if (!username) return showToast("Lütfen bir sporcu seçin", "warning");
-
-            await pullUserDataFromCloud(username);
-
             const db = getUsersDB();
-            if (db[username] && db[username].password === pass) {
-                currentUser = username;
-                document.getElementById("userNameHeader").innerText = currentUser;
-                document.getElementById("userAvatarHeader").src = db[username].avatar || "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%231c273e'/><text x='50' y='65' font-size='40' text-anchor='middle' fill='%2300ff88'>👤</text></svg>";
-                
-                const cloudExists = await pullUserDataFromCloud(username);
-                if (!cloudExists) {
-                    await syncToCloud(false);
-                } else {
-                    markClean();
-                }
 
-                showToast(`Hoş geldin, ${currentUser}!`, "info");
-                navigateTo("viewPage2");
-            } else {
-                showToast("Hatalı şifre veya kullanıcı!", "error");
+            let username = selectedUsername;
+            if (!username && emailInput) {
+                username = Object.keys(db).find(u => (db[u]?.email || "").toLowerCase() === emailInput.toLowerCase()) || "";
             }
+            const emailToUse = emailInput || (username && db[username]?.email) || "";
+
+            if (!pass) return showToast("Lütfen şifrenizi girin", "warning");
+
+            let authSucceeded = false;
+            if (window.fbReady && window.fbAuth && window.fbSignInEmail && emailToUse && navigator.onLine) {
+                try {
+                    const cred = await window.fbSignInEmail(window.fbAuth, emailToUse, pass);
+                    currentUid = cred.user.uid;
+                    window.fbCurrentUid = cred.user.uid;
+                    authSucceeded = true;
+                } catch (authErr) {
+                    console.warn("Firebase Auth login info:", authErr?.code || authErr);
+                }
+            }
+
+            if (!username && authSucceeded) {
+                username = resolveUsernameForUid(currentUid, emailToUse);
+            }
+
+            const localUserOk = !!(username && db[username] && db[username].password === pass);
+
+            if (!authSucceeded && !localUserOk) {
+                return showToast("Giriş başarısız! E-posta/kullanıcı ve şifreyi kontrol edin.", "error");
+            }
+
+            currentUser = username || "Sporcu";
+            if (!db[currentUser]) {
+                db[currentUser] = {
+                    email: emailToUse,
+                    gender: "Erkek",
+                    age: 45,
+                    avatar: ""
+                };
+                localStorage.setItem("fbr_users_db", JSON.stringify(db));
+            } else if (emailToUse && !db[currentUser].email) {
+                db[currentUser].email = emailToUse;
+                localStorage.setItem("fbr_users_db", JSON.stringify(db));
+            }
+
+            document.getElementById("userNameHeader").innerText = currentUser;
+            document.getElementById("userAvatarHeader").src = db[currentUser].avatar || "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%231c273e'/><text x='50' y='65' font-size='40' text-anchor='middle' fill='%2300ff88'>👤</text></svg>";
+
+            const cloudHadData = await pullUserDataFromCloud(currentUser);
+            await syncToCloud(false);
+
+            showToast(`Hoş geldin, ${currentUser}!${currentUid ? " (Auth Aktif)" : ""}`, "info");
+            navigateTo("viewPage2");
         }
 
         async function handleLogout() {
             if (currentUser && hasUnsyncedChanges) {
                 await syncToCloud(false);
             }
+            if (window.fbReady && window.fbAuth && window.fbSignOut) {
+                try {
+                    await window.fbSignOut(window.fbAuth);
+                } catch (e) {
+                    console.warn("Sign out error:", e);
+                }
+            }
             currentUser = null;
+            currentUid = null;
             markClean();
             document.getElementById("loginPassword").value = "";
             navigateTo("viewPage1");
@@ -1429,23 +1463,28 @@
             saveUsersDB(db);
             saveUserData(u, { programs: [], history: [], health: [] });
 
+            const targetDocId = currentUid || window.fbCurrentUid || u;
             if (window.fbReady && window.fbDb && navigator.onLine) {
                 try {
-                    const userRef = window.fbDoc(window.fbDb, "fitness_users", u);
+                    const userRef = window.fbDoc(window.fbDb, "fitness_users", targetDocId);
                     await window.fbSetDoc(userRef, {
+                        uid: currentUid || window.fbCurrentUid || null,
                         username: u,
+                        email: e,
                         profile: db[u],
                         programs: [],
                         history: [],
                         health: [],
                         updatedAt: new Date().toISOString()
-                    });
+                    }, { merge: true });
                 } catch (err) {
                     console.error("Cloud register sync error:", err);
                 }
             }
 
             populateLoginUserDropdown();
+            document.getElementById("loginUserSelect").value = u;
+            document.getElementById("loginEmail").value = e;
             closeModal("modalRegister");
             showToast("Sporcu kaydı başarıyla oluşturuldu!", "info");
         }
@@ -1546,7 +1585,6 @@
             openExerciseImageModal(selectedAddExerciseName);
         }
 
-        // PROGRAM BAZLI GEÇMİŞ FİLTRELEME (PROGRAM + KULLANICI İZOLASYONU)
         function isRecordForProgram(h, prog, uData) {
             if (h.userName && h.userName !== currentUser) return false;
             if (h.programId) {
@@ -1558,7 +1596,6 @@
             return uData.programs.length > 0 && uData.programs[0].id === prog.id;
         }
 
-        // Katalog araması: kaydedilmiş eski isimlerle farklı tire yazımlarını eşleştirir.
         function normalizeExerciseText(value) {
             return String(value || "").normalize("NFKC")
                 .replace(/[‐‑‒–—−]/g, "-").toLocaleLowerCase("tr-TR").trim();
@@ -1581,7 +1618,6 @@
             return category === "Kardiyo" || category === "Calves (Baldır)" || category === "Baldır";
         }
 
-        // Eski egzersiz tanımları da yeni ekrana uyum sağlar; geçmiş set kayıtları silinmez.
         function isMetricExercise(exercise) {
             if (!exercise) return false;
             return exercise.trackingType === "metrics" ||
@@ -1600,7 +1636,6 @@
             };
         }
 
-        // Ortak bileşen: mevcut program girişi ve geçmiş kayıt düzenlemesinde kullanılır.
         function makeMetricFieldsMarkup(exerciseName, values = {}) {
             const defaults = getDefaultMetricTypes(exerciseName);
             const intensityType = values.intensityType || defaults.intensityType;
@@ -2212,8 +2247,6 @@
 
         function onCategoryChange() {
             const category = document.getElementById("categorySelect").value;
-            // Seçilen hareket artık bu kategoride değilse yalnızca seçimi temizle,
-            // kullanıcının egzersiz arama metnini hiçbir zaman silme.
             const isInCategory = category === "Hepsi" || getCategoryExerciseList(category)
                 .some(name => normalizeExerciseText(name) === normalizeExerciseText(selectedAddExerciseName));
             if (selectedAddExerciseName && !isInCategory) {
