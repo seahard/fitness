@@ -1119,7 +1119,7 @@
                 isSyncingNow = false;
                 updateSyncIndicator();
                 if (showNotification) {
-                    showToast("Senkronizasyon hatası! Veriler yerel hafızada tutuldu.", "error");
+                   showToast("Hata: " + (err?.code || err?.message || err), "error");
                 }
             }
         }
