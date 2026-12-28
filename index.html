@@ -1,2714 +1,785 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Fitness & Body Records</title>
-    
-    <meta name="theme-color" content="#0a0f1d">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="BodyRecords">
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, doc, setDoc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyC6IVVpFoZuawKLHVT8R3wXhp3XUnTqaFE",
-            authDomain: "fitness-8ecf7.firebaseapp.com",
-            databaseURL: "https://console.firebase.google.com/project/fitness-8ecf7/firestore",
-            projectId: "fitness-8ecf7",
-            storageBucket: "fitness.appspot.com",
-            messagingSenderId: "1088852669752",
-            appId: "1:1088852669752:web:00b29e784caa74003f7dcd"
-        };
-
-        window.fbReady = false;
-        window.fbCurrentUid = null;
-
-        try {
-            const app = initializeApp(firebaseConfig);
-            const db = getFirestore(app);
-            const auth = getAuth(app);
-
-            window.fbDb = db;
-            window.fbAuth = auth;
-            window.fbDoc = doc;
-            window.fbSetDoc = setDoc;
-            window.fbGetDoc = getDoc;
-            window.fbCollection = collection;
-            window.fbGetDocs = getDocs;
-            window.fbSignInEmail = signInWithEmailAndPassword;
-            window.fbSignOut = signOut;
-            window.fbReady = true;
-
-            onAuthStateChanged(auth, (user) => {
-                window.fbCurrentUid = user ? user.uid : null;
-                if (typeof window.onAuthStateChangedCallback === 'function') {
-                    window.onAuthStateChangedCallback(user);
-                }
-            });
-
-            if (typeof window.onFirebaseInit === 'function') {
-                window.onFirebaseInit();
-            }
-        } catch (err) {
-            console.error("Firebase init error:", err);
-        }
-    </script>
-
-    <style>
-        :root {
-            --bg-main: #0a0f1d;
-            --bg-card: #131b2e;
-            --bg-input: #1c273e;
-            --primary: #00ff88;
-            --primary-glow: rgba(0, 255, 136, 0.25);
-            --secondary: #00d8ff;
-            --danger: #ff4757;
-            --warning: #ffa502;
-            --text-main: #f1f5f9;
-            --text-muted: #94a3b8;
-            --border-color: rgba(255, 255, 255, 0.08);
-            --radius-main: 16px;
-            --radius-sm: 8px;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        body {
-            background-color: var(--bg-main);
-            color: var(--text-main);
-            display: flex;
-            justify-content: center;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        .app-container {
-            width: 100%;
-            max-width: 480px;
-            padding: 16px;
-            padding-bottom: 40px;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-
-        .top-sync-bar {
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-
-        .sync-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 10px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 600;
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            cursor: pointer;
-            transition: all 0.25s ease;
-        }
-
-        .sync-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background-color: var(--primary);
-            box-shadow: 0 0 8px var(--primary);
-            transition: all 0.25s ease;
-        }
-
-        .sync-indicator.unsynced .sync-dot {
-            background-color: var(--danger);
-            box-shadow: 0 0 8px var(--danger);
-        }
-
-        .sync-indicator.syncing .sync-dot {
-            background-color: var(--warning);
-            box-shadow: 0 0 8px var(--warning);
-        }
-
-        .view {
-            display: none;
-            flex-direction: column;
-            gap: 16px;
-            animation: fadeIn 0.25s ease-in-out;
-        }
-
-        .view.active { display: flex; }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        h1, h2, h3 { font-weight: 700; color: var(--text-main); }
-        p { color: var(--text-muted); font-size: 14px; }
-
-        .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-main);
-            padding: 16px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
-            position: relative;
-        }
-
-        label {
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            color: var(--text-muted);
-            margin-bottom: 6px;
-            display: block;
-            letter-spacing: 0.5px;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            padding: 12px 14px;
-            background: var(--bg-input);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            color: var(--text-main);
-            font-size: 15px;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        input:focus, select:focus, textarea:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 2px var(--primary-glow);
-        }
-
-        .btn {
-            background: var(--primary);
-            color: #000;
-            font-weight: 700;
-            border: none;
-            border-radius: var(--radius-sm);
-            padding: 14px;
-            font-size: 15px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: all 0.2s;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .btn:active { transform: scale(0.98); }
-        .btn-secondary { background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border-color); }
-        .btn-danger { background: rgba(255, 71, 87, 0.15); color: var(--danger); border: 1px solid var(--danger); }
-        .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 16px; }
-
-        .btn-info-q {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            background: rgba(0, 216, 255, 0.15);
-            color: var(--secondary);
-            border: 1px solid rgba(0, 216, 255, 0.45);
-            font-size: 13px;
-            font-weight: 800;
-            cursor: pointer;
-            flex-shrink: 0;
-            transition: all 0.2s;
-        }
-
-        .btn-info-q:hover, .btn-info-q:active {
-            background: var(--secondary);
-            color: #000;
-        }
-
-        .app-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 0;
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: 8px;
-        }
-
-        .user-profile-badge {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            cursor: pointer;
-        }
-
-        .avatar {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid var(--primary);
-            box-shadow: 0 0 10px var(--primary-glow);
-        }
-
-        .toast-container {
-            position: fixed;
-            top: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 9999;
-            width: 90%;
-            max-width: 400px;
-            pointer-events: none;
-        }
-
-        .toast {
-            background: rgba(19, 27, 46, 0.95);
-            border-left: 4px solid var(--primary);
-            color: var(--text-main);
-            padding: 14px 16px;
-            border-radius: 8px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            backdrop-filter: blur(8px);
-            margin-bottom: 8px;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            animation: slideDown 0.3s ease;
-            pointer-events: auto;
-        }
-
-        .toast.error { border-left-color: var(--danger); }
-        .toast.warning { border-left-color: var(--warning); }
-
-        @keyframes slideDown {
-            from { transform: translateY(-20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-
-        .search-results {
-            max-height: 200px;
-            overflow-y: auto;
-            background: var(--bg-input);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            margin-top: 4px;
-            display: none;
-        }
-
-        .search-item {
-            padding: 10px 14px;
-            cursor: pointer;
-            border-bottom: 1px solid rgba(255,255,255,0.03);
-            font-size: 14px;
-        }
-
-        .search-item:hover { background: rgba(0, 255, 136, 0.1); color: var(--primary); }
-
-        .set-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 12px 0;
-        }
-
-        .set-table th, .set-table td {
-            padding: 8px;
-            text-align: center;
-            font-size: 13px;
-        }
-
-        .set-table th { color: var(--text-muted); border-bottom: 1px solid var(--border-color); }
-        .set-table input { text-align: center; padding: 6px; font-size: 14px; }
-
-        .metric-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
-        }
-        .metric-field { min-width: 0; }
-        .metric-field:last-child { grid-column: 1 / -1; }
-        .metric-field label { text-transform: none; letter-spacing: 0; }
-        .metric-field select { margin-bottom: 6px; }
-        .metric-field input { font-variant-numeric: tabular-nums; }
-        .metric-help { color: var(--text-muted); font-size: 12px; margin-top: 8px; line-height: 1.5; }
-        .metric-hint {
-            padding: 10px;
-            background: rgba(0, 216, 255, 0.08);
-            border: 1px solid rgba(0, 216, 255, 0.20);
-            border-radius: var(--radius-sm);
-            color: var(--text-main);
-            font-size: 12px;
-        }
-
-        .last-record-badge {
-            background: rgba(0, 216, 255, 0.1);
-            color: var(--secondary);
-            border: 1px solid rgba(0, 216, 255, 0.2);
-            padding: 10px;
-            border-radius: var(--radius-sm);
-            font-size: 12px;
-            margin-top: 12px;
-        }
-
-        .history-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 6px 0;
-            border-bottom: 1px dashed rgba(255,255,255,0.08);
-            gap: 6px;
-        }
-
-        .modal {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.8);
-            backdrop-filter: blur(5px);
-            z-index: 1000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-        }
-
-        .modal-content {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-main);
-            width: 100%;
-            max-width: 440px;
-            max-height: 90vh;
-            overflow-y: auto;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .exercise-image-box {
-            width: 100%;
-            min-height: 200px;
-            background: var(--bg-input);
-            border: 1px dashed var(--border-color);
-            border-radius: var(--radius-sm);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            padding: 8px;
-        }
-
-        .exercise-image-box img {
-            max-width: 100%;
-            max-height: 320px;
-            border-radius: 6px;
-            object-fit: contain;
-        }
-
-        .chart-wrapper {
-            width: 100%;
-            background: var(--bg-input);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            padding: 12px 8px;
-            margin-top: 8px;
-            overflow-x: auto;
-        }
-
-        .footer-credit {
-            text-align: center;
-            font-size: 11px;
-            color: var(--text-muted);
-            margin-top: 24px;
-            opacity: 0.6;
-            letter-spacing: 0.5px;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fitness V2 — İzole Çok Kullanıcılı Panel</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    input, select, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #0f172a; border: none; }
+    button.ghost { background: transparent; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .tone-neutral { background: #334155; color: #e2e8f0; }
+    .tone-success { background: rgba(34,197,94,.18); color: #86efac; border-color: rgba(34,197,94,.4); }
+    .tone-warn { background: rgba(234,179,8,.18); color: #fde047; border-color: rgba(234,179,8,.4); }
+    .tone-danger { background: rgba(239,68,68,.18); color: #fca5a5; border-color: rgba(239,68,68,.4); }
+    .err { color: #fca5a5; font-size: 13px; margin-top: 6px; }
+    .ok { color: #86efac; font-size: 13px; margin-top: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .ex-row {
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: var(--panel-2);
+    }
+    .order-btn {
+      width: 56px;
+      text-align: center;
+      font-weight: 800;
+      background: #172554;
+      border-color: #3b82f6;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab.active { background: var(--accent); color: #0f172a; border: none; }
+    .hidden { display: none !important; }
+    canvas { width: 100%; max-width: 100%; background: var(--panel-2); border-radius: 10px; border: 1px solid var(--border); }
+    .link { color: var(--accent); text-decoration: underline; cursor: pointer; background: none; border: none; padding: 0; }
+  </style>
 </head>
 <body>
-
-    <div class="toast-container" id="toastContainer"></div>
-
-    <div class="app-container">
-
-        <!-- TÜM SAYFALARDA GÖRÜNEN SENKRONİZASYON DURUM SİMGESİ -->
-        <div class="top-sync-bar">
-            <div id="globalSyncIndicator" class="sync-indicator" onclick="manualSyncClick()" title="Bulut Senkronizasyon Durumu">
-                <span class="sync-dot"></span>
-                <span id="globalSyncLabel">Senkronize</span>
-            </div>
-        </div>
-
-        <!-- SAYFA 1: GİRİŞ EKRANI -->
-        <div id="viewPage1" class="view active">
-            <div style="text-align: center; margin: 12px 0 10px 0;">
-                <h1 style="font-size: 26px; color: var(--primary); letter-spacing: -0.5px;">Fitness & Body Records</h1>
-                <p style="margin-top: 6px; font-weight: 500;">Tahmin etmeyi bırak, gelişimini ölç.</p>
-            </div>
-
-            <div class="card" style="margin-top: 6px;">
-                <h2 style="font-size: 18px; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">Kullanıcı Girişi</h2>
-                
-                <div style="display: flex; flex-direction: column; gap: 14px;">
-                    <div>
-                        <label>Sporcu Seçiniz</label>
-                        <select id="loginUserSelect" onchange="onLoginUserSelectChange()"></select>
-                    </div>
-
-                    <div>
-                        <label>E-Posta (Firebase Auth)</label>
-                        <input type="email" id="loginEmail" placeholder="ornek@mail.com">
-                    </div>
-
-                    <div>
-                        <label>Şifre</label>
-                        <input type="password" id="loginPassword" placeholder="••••">
-                    </div>
-
-                    <button class="btn" onclick="handleLogin()">Giriş Yap ⚡</button>
-                    
-                    <div style="display: flex; justify-content: space-between; margin-top: 4px;">
-                        <button class="btn btn-secondary" style="font-size: 12px; padding: 8px 12px;" onclick="openForgotPasswordModal()">Şifremi Unuttum</button>
-                        <button class="btn btn-secondary" style="font-size: 12px; padding: 8px 12px;" onclick="showRegisterModal()">Yeni Sporcu Ekle</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="footer-credit">Designed & Developed by Yavuz Deniz</div>
-        </div>
-
-        <!-- SAYFA 2: ANA DASHBOARD -->
-        <div id="viewPage2" class="view">
-            <div class="app-header">
-                <div class="user-profile-badge" onclick="openProfileUpdateModal()">
-                    <img id="userAvatarHeader" src="" class="avatar" alt="Avatar">
-                    <div>
-                        <h3 id="userNameHeader" style="font-size: 16px;">-</h3>
-                        <p style="font-size: 11px; color: var(--primary);">Profili Düzenle</p>
-                    </div>
-                </div>
-                <button class="btn btn-secondary" style="font-size: 11px; padding: 8px 10px;" onclick="syncToCloud(true)">Şimdi Senkronize Et</button>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 12px;">
-                <button class="btn" style="padding: 18px; font-size: 16px;" onclick="navigateTo('viewWorkoutMenu')">🏋️‍♂️ Antrenman Programı</button>
-                <button class="btn btn-secondary" style="padding: 18px; font-size: 16px;" onclick="navigateTo('viewHealthInput')">📏 Sağlık Verisi Gir</button>
-                <button class="btn btn-secondary" style="padding: 18px; font-size: 16px;" onclick="navigateTo('viewReports')">📊 Antrenman ve Sağlık Raporu</button>
-                <button class="btn btn-danger" style="padding: 14px; margin-top: 20px;" onclick="handleLogout()">Kullanıcı Çıkışı Yap</button>
-            </div>
-        </div>
-
-        <!-- ANTRENMAN MENÜSÜ -->
-        <div id="viewWorkoutMenu" class="view">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <button class="btn btn-secondary btn-icon" onclick="navigateTo('viewPage2')">←</button>
-                <h2>Antrenman Yönetimi</h2>
-            </div>
-
-            <div style="margin-top: 8px;">
-                <button class="btn btn-secondary" style="width: 100%;" onclick="openEditProgramListModal()">⚙️ Program Düzenle</button>
-            </div>
-
-            <h3 style="font-size: 15px; margin-top: 12px; color: var(--text-muted);">Mevcut Programlar</h3>
-            <div id="programListContainer" style="display: flex; flex-direction: column; gap: 12px;"></div>
-        </div>
-
-        <!-- PROGRAM DETAY EKRANI -->
-        <div id="viewWorkoutDetail" class="view">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <button class="btn btn-secondary btn-icon" onclick="navigateTo('viewWorkoutMenu')">←</button>
-                <h2 id="workoutDetailTitle">Program Detayı</h2>
-            </div>
-
-            <div class="card">
-                <label>Antrenman Tarihi (Gelecek tarih seçilemez)</label>
-                <input type="date" id="workoutDateInput" onchange="validateWorkoutDate(this)">
-            </div>
-
-            <div id="exercisesContainer" style="display: flex; flex-direction: column; gap: 16px;"></div>
-        </div>
-
-        <!-- SAĞLIK VERİSİ EKRANI -->
-        <div id="viewHealthInput" class="view">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <button class="btn btn-secondary btn-icon" onclick="navigateTo('viewPage2')">←</button>
-                <h2>Sağlık & Vücut Ölçüleri</h2>
-            </div>
-
-            <div class="card">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <label style="margin-bottom: 0;">Ölçüm Tarihi</label>
-                    <span id="healthExistingBadge" style="display:none; font-size:11px; color:var(--warning); font-weight:600;">⚠️ Bu tarihte kayıt mevcut (Düzenleme Modu)</span>
-                </div>
-                <input type="date" id="healthDateInput" style="margin-bottom: 12px;" onchange="onHealthDateChange(this)">
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                    <div><label>1. Kilo (kg)</label><input type="text" id="h_weight" placeholder="78.5" oninput="sanitizeDecimalInput(this)"></div>
-                    <div><label>2. Yağ Oranı (%)</label><input type="text" id="h_fat" placeholder="15.2" oninput="sanitizeDecimalInput(this)"></div>
-                    <div><label>3. Bel (cm)</label><input type="text" id="h_waist" placeholder="82" oninput="sanitizeDecimalInput(this)"></div>
-                    <div><label>4. Kalça (cm)</label><input type="text" id="h_hip" placeholder="98" oninput="sanitizeDecimalInput(this)"></div>
-                    <div><label>5. Omuz (cm)</label><input type="text" id="h_shoulder" placeholder="118" oninput="sanitizeDecimalInput(this)"></div>
-                    <div><label>6. Kol (cm)</label><input type="text" id="h_arm" placeholder="38.5" oninput="sanitizeDecimalInput(this)"></div>
-                    <div><label>7. Üst Bacak (cm)</label><input type="text" id="h_thigh" placeholder="58" oninput="sanitizeDecimalInput(this)"></div>
-                    <div><label>8. Boyun (cm)</label><input type="text" id="h_neck" placeholder="39" oninput="sanitizeDecimalInput(this)"></div>
-                </div>
-
-                <div style="margin-top: 10px;">
-                    <label>9. Notlar</label>
-                    <textarea id="h_notes" rows="2" placeholder="Enerji seviyesi vb."></textarea>
-                </div>
-
-                <button class="btn" style="margin-top: 14px; width: 100%;" onclick="saveHealthData()">Ölçümleri Kaydet</button>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-                <button class="btn btn-secondary" onclick="openHealthHistoryModal()">📜 Eski Kayıtlar & Düzenle</button>
-                <button class="btn btn-secondary" style="border-color: var(--secondary); color: var(--secondary);" onclick="navigateTo('viewHealthCharts')">📈 Gelişimi Grafik Olarak Gör</button>
-            </div>
-        </div>
-
-        <!-- SAĞLIK GELİŞİM GRAFİKLERİ EKRANI -->
-        <div id="viewHealthCharts" class="view">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <button class="btn btn-secondary btn-icon" onclick="navigateTo('viewHealthInput')">←</button>
-                <h2>Gelişim Grafiği</h2>
-            </div>
-
-            <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
-                <div>
-                    <label>Ölçüm Başlığı Seçiniz</label>
-                    <select id="chartMetricSelect">
-                        <option value="weight">Kilo (kg)</option>
-                        <option value="fat">Yağ Oranı (%)</option>
-                        <option value="waist">Bel (cm)</option>
-                        <option value="hip">Kalça (cm)</option>
-                        <option value="shoulder">Omuz (cm)</option>
-                        <option value="arm">Kol (cm)</option>
-                        <option value="thigh">Üst Bacak (cm)</option>
-                        <option value="neck">Boyun (cm)</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label>Rapor Aralığı Seçiniz</label>
-                    <select id="chartPeriodSelect">
-                        <option value="weekly">Haftalık (Son 7 Gün - Gün Gün)</option>
-                        <option value="monthly">Aylık (Son 1 Ay - Haftalık Ortalamalar)</option>
-                        <option value="yearly">Yıllık (Son 12 Ay - Aylık Ortalamalar)</option>
-                    </select>
-                </div>
-
-                <button class="btn" onclick="renderHealthChart()">Gelişimi Gör 📊</button>
-            </div>
-
-            <div class="card" id="healthChartResultCard" style="display:none;">
-                <h3 id="healthChartTitle" style="font-size: 15px; color: var(--primary); margin-bottom: 4px;">-</h3>
-                <p id="healthChartSubtitle" style="font-size: 12px; margin-bottom: 8px;">-</p>
-                <div class="chart-wrapper" id="healthChartCanvasContainer"></div>
-            </div>
-        </div>
-
-        <!-- RAPORLAR EKRANI -->
-        <div id="viewReports" class="view">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <button class="btn btn-secondary btn-icon" onclick="navigateTo('viewPage2')">←</button>
-                <h2>Gelişim Raporları</h2>
-            </div>
-
-            <div class="card">
-                <h3>Vücut Ölçüm Geçmişi</h3>
-                <div id="healthReportContainer" style="margin-top: 10px; max-height: 250px; overflow-y: auto;"></div>
-            </div>
-
-            <div class="card">
-                <h3>Egzersiz Geçmişi Dökümü</h3>
-                <label style="margin-top: 8px;">Program / Hareket Seç</label>
-                <select id="reportExerciseSelect" onchange="renderExerciseReport()"></select>
-                <div id="exerciseReportContainer" style="margin-top: 12px; max-height: 250px; overflow-y: auto;"></div>
-            </div>
-        </div>
-
+  <div class="container">
+    <!-- ÜST BAR -->
+    <div class="card between">
+      <div class="row">
+        <strong style="font-size:18px;">Fitness V2</strong>
+        <span class="badge tone-neutral">fitness_users_v2</span>
+      </div>
+      <div id="profileBar" class="row hidden">
+        <span id="profileName" style="font-weight:700;"></span>
+        <span id="profileEmail" style="color:var(--muted);font-size:13px;"></span>
+        <button id="logoutBtn" class="ghost">Çıkış</button>
+      </div>
     </div>
 
-    <!-- MODALLAR -->
+    <!-- AUTH EKRANI -->
+    <div id="authSection" class="grid-2">
+      <!-- GİRİŞ -->
+      <div class="card">
+        <h3>Giriş Yap</h3>
+        <form id="loginForm">
+          <div class="row" style="flex-direction:column;align-items:stretch;">
+            <input id="loginEmail" type="email" placeholder="E-posta" required />
+            <input id="loginPassword" type="password" placeholder="Şifre" required />
+            <button type="submit" class="primary">Giriş Yap</button>
+          </div>
+          <div class="row" style="margin-top:10px;justify-content:space-between;">
+            <button type="button" id="openForgotBtn" class="link">Şifremi Unuttum</button>
+            <button type="button" id="resendVerifyBtn" class="link hidden">Doğrulama E-postasını Tekrar Gönder</button>
+          </div>
+          <div id="loginMsg" class="err"></div>
+        </form>
+      </div>
 
-    <!-- HAREKET GÖRSELİ GÖSTERİM MODALI -->
-    <div id="modalExerciseImage" class="modal" style="z-index: 1200;">
-        <div class="modal-content">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <h3 id="exerciseImageModalTitle" style="color:var(--primary); font-size:16px;">Hareket Görseli</h3>
-                <button class="btn btn-secondary btn-icon" style="width:30px; height:30px; font-size:13px;" onclick="closeModal('modalExerciseImage')">✕</button>
-            </div>
-            <div class="exercise-image-box" id="exerciseImageContainer"></div>
-            <button class="btn btn-secondary" onclick="closeModal('modalExerciseImage')">Kapat</button>
+      <!-- KAYIT -->
+      <div class="card">
+        <h3>Yeni Sporcu Kaydı</h3>
+        <form id="registerForm">
+          <div class="row" style="flex-direction:column;align-items:stretch;">
+            <input id="regUsername" type="text" maxlength="12" placeholder="Sporcu adı (max 12, ASCII, harf+rakam)" required />
+            <input id="regEmail" type="email" placeholder="E-posta" required />
+            <input id="regPassword" type="password" maxlength="10" placeholder="Şifre (8-10, büyük/küçük harf duyarlı)" required />
+            <input id="regPhone" type="tel" placeholder="Telefon (örn: 05XX XXX XX XX)" required />
+            <select id="regGender" required>
+              <option value="">Cinsiyet seçin</option>
+              <option value="male">Erkek</option>
+              <option value="female">Kadın</option>
+            </select>
+            <input id="regAge" type="number" min="10" max="110" placeholder="Yaş" required />
+            <input id="regAvatar" type="text" placeholder="Profil fotoğrafı URL (opsiyonel)" />
+            <button type="submit" class="primary">Kayıt Ol</button>
+          </div>
+          <div id="regMsg" class="err"></div>
+        </form>
+
+        <div id="verifyNotice" class="card hidden" style="margin-top:12px;background:#0b1220;">
+          <strong>E-posta doğrulaması gerekli</strong>
+          <p style="color:var(--muted);font-size:14px;">
+            E-posta adresinize gönderilen doğrulama bağlantısına tıklayın. Doğrulama tamamlanmadan giriş yapılamaz.
+          </p>
+          <button type="button" id="goLoginLink" class="link">Kullanıcı Giriş Ekranına Dön</button>
         </div>
+      </div>
+
+      <!-- ŞİFREMİ UNUTTUM -->
+      <div id="forgotCard" class="card hidden" style="grid-column:1 / -1;">
+        <h3>Şifremi Unuttum</h3>
+        <form id="forgotForm" class="row">
+          <input id="forgotEmail" type="email" placeholder="Kayıtlı e-posta adresiniz" required style="flex:1;" />
+          <button type="submit" class="primary">Sıfırlama Linki Gönder</button>
+          <button type="button" id="closeForgotBtn" class="ghost">İptal</button>
+        </form>
+        <div id="forgotMsg" class="ok"></div>
+      </div>
     </div>
 
-    <!-- GEÇMİŞ SET DÜZENLEME MODALI -->
-    <div id="modalEditHistory" class="modal">
-        <div class="modal-content">
-            <h3>Geçmiş Seti Düzenle</h3>
-            <p id="editHistoryMeta" style="font-size:12px; color:var(--primary);"></p>
-            <div>
-                <label>Antrenman Tarihi</label>
-                <input type="date" id="editHistoryDateInput" onchange="validateWorkoutDate(this)">
-            </div>
-            <div id="editHistorySetsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
-            <button id="editHistoryAddSetButton" class="btn btn-secondary" style="font-size:12px; padding:8px;" onclick="addRowToEditHistory()">+ Yeni Set Satırı Ekle</button>
-            <div style="display: flex; gap: 8px; margin-top: 6px;">
-                <button class="btn" style="flex: 1;" onclick="saveEditedHistory()">Değişiklikleri Kaydet</button>
-                <button class="btn btn-secondary" onclick="closeModal('modalEditHistory')">İptal</button>
-            </div>
+    <!-- UYGULAMA EKRANI -->
+    <div id="appSection" class="hidden">
+      <div class="tabs">
+        <button id="tabWorkout" class="tab active">Antrenman Programı</button>
+        <button id="tabReport" class="tab">Antrenman ve Sağlık Raporu</button>
+      </div>
+
+      <!-- ANTRENMAN SEKMESİ -->
+      <div id="workoutView">
+        <div class="card between">
+          <div>
+            <h2 id="programHeaderTitle" style="margin:0;">Çekiş</h2>
+          </div>
+          <div class="row">
+            <select id="programSelect"></select>
+            <input id="selectedDate" type="date" />
+            <span id="programPerfBadge" class="badge hidden"></span>
+          </div>
         </div>
-    </div>
 
-    <!-- YENİ KULLANICI MODAL -->
-    <div id="modalRegister" class="modal">
-        <div class="modal-content">
-            <h3>Yeni Sporcu Kaydı</h3>
-            <div><label>Kullanıcı Adı *</label><input type="text" id="regUsername" placeholder="Örn: Yavuz"></div>
-            <div><label>Şifre *</label><input type="password" id="regPassword" placeholder="••••"></div>
-            <div><label>E-Posta Adresi *</label><input type="email" id="regEmail" placeholder="ornek@mail.com"></div>
-            <div>
-                <label>Telefon Numarası * (Örn: +90 532 100 00 00)</label>
-                <input type="tel" id="regPhone" placeholder="+90 532 100 00 00">
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                <div>
-                    <label>Cinsiyet *</label>
-                    <select id="regGender">
-                        <option value="Erkek">Erkek</option>
-                        <option value="Kadın">Kadın</option>
-                    </select>
-                </div>
-                <div><label>Yaş *</label><input type="number" id="regAge" placeholder="45"></div>
-            </div>
-            
-            <div style="border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 4px;">
-                <label style="color:var(--primary);">Şifre Kurtarma Sorusu *</label>
-                <input type="text" id="regSecQuestion" placeholder="Örn: İlk evcil hayvanınızın adı?">
-            </div>
-            <div>
-                <label style="color:var(--primary);">Gizli Cevap *</label>
-                <input type="text" id="regSecAnswer" placeholder="Cevabınızı giriniz">
-            </div>
-
-            <div>
-                <label>Profil Resmi Seç (Yüz Odaklı)</label>
-                <input type="file" id="regAvatarInput" accept="image/*" onchange="handleAvatarSelect(event)">
-            </div>
-            <div style="display: flex; gap: 8px;">
-                <button class="btn" style="flex: 1;" onclick="submitRegistration()">Kaydet & Oluştur</button>
-                <button class="btn btn-secondary" onclick="closeModal('modalRegister')">İptal</button>
-            </div>
+        <div class="card">
+          <div class="row" style="margin-bottom:12px;">
+            <input id="newExName" type="text" placeholder="Yeni hareket adı (örn: Seated Cable Row)" />
+            <select id="newExMode">
+              <option value="weighted">Ağırlıklı (kg × tekrar)</option>
+              <option value="bodyweight">Vücut Ağırlığı</option>
+              <option value="duration">Süre (sn)</option>
+            </select>
+            <button id="addExBtn" class="primary">Hareket Ekle</button>
+          </div>
+          <div id="exerciseList"></div>
         </div>
-    </div>
 
-    <!-- ŞİFREMİ UNUTTUM MODAL -->
-    <div id="modalForgotPassword" class="modal">
-        <div class="modal-content">
-            <h3>Şifremi Unuttum</h3>
-            <div id="forgotStep1">
-                <p style="margin-bottom: 10px;">Kayıtlı E-Posta veya Telefon Numaranızı (+90 5XX...) giriniz.</p>
-                <div><label>E-Posta veya Telefon</label><input type="text" id="forgotIdentityInput"></div>
-                <button class="btn" style="margin-top: 12px; width: 100%;" onclick="verifyForgotIdentity()">Sorgula</button>
-            </div>
-
-            <div id="forgotStep2" style="display: none;">
-                <p style="color: var(--primary); font-weight: 600;" id="forgotQuestionText">-</p>
-                <div style="margin-top: 10px;"><label>Gizli Cevabınız</label><input type="text" id="forgotAnswerInput"></div>
-                <button class="btn" style="margin-top: 12px; width: 100%;" onclick="verifyForgotAnswer()">Şifreyi Göster</button>
-            </div>
-
-            <button class="btn btn-secondary" onclick="closeModal('modalForgotPassword')">Kapat</button>
+        <div class="card">
+          <h3>Set Ekle</h3>
+          <div class="row">
+            <select id="setExSelect"></select>
+            <input id="setWeight" type="number" step="0.5" placeholder="Ağırlık (kg)" />
+            <input id="setReps" type="number" placeholder="Tekrar" />
+            <input id="setDuration" type="number" placeholder="Süre (sn)" />
+            <button id="saveSetBtn" class="primary">Seti Kaydet</button>
+          </div>
+          <div id="setMsg" class="ok"></div>
         </div>
-    </div>
+      </div>
 
-    <!-- PROFİL DÜZENLEME MODAL -->
-    <div id="modalProfileUpdate" class="modal">
-        <div class="modal-content">
-            <h3>Profil Bilgilerini Güncelle</h3>
-            <div><label>E-Posta</label><input type="email" id="editEmail"></div>
-            <div><label>Telefon (+90 5XX...)</label><input type="tel" id="editPhone"></div>
-            <div><label>Yeni Şifre</label><input type="password" id="editPassword"></div>
-            <div style="display: flex; gap: 8px;">
-                <button class="btn" style="flex: 1;" onclick="saveProfileUpdate()">Güncelle</button>
-                <button class="btn btn-secondary" onclick="closeModal('modalProfileUpdate')">Kapat</button>
+      <!-- RAPOR SEKMESİ -->
+      <div id="reportView" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:12px;">
+            <h3 style="margin:0;">Egzersiz Geçmişi Dökümü</h3>
+            <div class="row">
+              <select id="reportExSelect"></select>
+              <select id="reportRange">
+                <option value="30">Son 30 Gün</option>
+                <option value="90">Son 90 Gün</option>
+                <option value="9999">Tümü</option>
+              </select>
+              <button id="downloadChartBtn">PNG İndir</button>
             </div>
+          </div>
+          <canvas id="historyChart" width="980" height="320"></canvas>
         </div>
+      </div>
     </div>
+  </div>
 
-    <!-- PROGRAM DÜZENLEME & YENİ PROGRAM & HAREKET EKLE/DÜZENLE/ÇIKAR MODAL -->
-    <div id="modalEditProgramList" class="modal">
-        <div class="modal-content">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <h3>Program Yönetimi</h3>
-                <button class="btn" style="font-size:11px; padding:8px 12px;" onclick="openCreateProgramModal()">+ Yeni Program</button>
-            </div>
-            <div id="editProgramListContainer" style="display: flex; flex-direction: column; gap: 12px;"></div>
-            <button class="btn btn-secondary" onclick="closeModalAndAutoSync('modalEditProgramList')">Kapat</button>
-        </div>
-    </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendEmailVerification,
+      sendPasswordResetEmail,
+      signOut,
+      onAuthStateChanged,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      collection,
+      query,
+      where,
+      getDocs,
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    <!-- YENİ PROGRAM OLUŞTURMA MODAL -->
-    <div id="modalCreateProgram" class="modal">
-        <div class="modal-content">
-            <h3>Yeni Antrenman Programı</h3>
-            <div><label>Program Adı</label><input type="text" id="newProgramName" placeholder="Örn: İtiş (Chest/Shoulder)"></div>
-            <div style="display: flex; gap: 8px;">
-                <button class="btn" style="flex: 1;" onclick="saveNewProgram()">Oluştur</button>
-                <button class="btn btn-secondary" onclick="closeModal('modalCreateProgram')">İptal</button>
-            </div>
-        </div>
-    </div>
+    // Kendi Firebase yapılandırmanızı girin
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_AUTH_DOMAIN",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_STORAGE_BUCKET",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID",
+    };
 
-    <!-- HAREKET EKLEME / DÜZENLEME MODAL -->
-    <div id="modalAddExercise" class="modal">
-        <div class="modal-content">
-            <h3 id="exerciseModalTitle">Programa Egzersiz Ekle</h3>
-            <div>
-                <label>Kas Grubu Seç</label>
-                <select id="categorySelect" onchange="onCategoryChange()"></select>
-            </div>
-            <div>
-                <label>Egzersiz Ara/Seç</label>
-                <input type="text" id="exerciseSearchInput" placeholder="Aramak için yazın..." onfocus="showExerciseDropdown()" oninput="filterExercises()">
-                <div id="exerciseSearchResults" class="search-results"></div>
-            </div>
-            <div id="selectedExerciseBadge" style="display: none;" class="last-record-badge">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <span>Seçilen: <strong id="selectedExerciseName">-</strong></span>
-                    <button type="button" class="btn-info-q" onclick="openSelectedExerciseImageModal()" title="Hareket Görselini Göster">?</button>
-                </div>
-            </div>
-            <div id="weightedExerciseOption">
-                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; text-transform: none;">
-                    <input type="checkbox" id="isWeightedCheckbox" checked style="width: auto;"> Ağırlıklı Hareket (Kilo + Tekrar)
-                </label>
-            </div>
-            <div id="metricExerciseHint" class="metric-hint" style="display: none;">
-                Kardiyo ve Calves hareketlerinde antrenman sırasında <strong>Süre</strong>,
-                <strong>Seviye / Eğim</strong> ve <strong>Hız / Mesafe</strong> bilgileri girilir.
-            </div>
-            <div style="display: flex; gap: 8px;">
-                <button class="btn" style="flex: 1;" id="exerciseModalSaveBtn" onclick="confirmExerciseAction()">Ekle</button>
-                <button class="btn btn-secondary" onclick="closeModal('modalAddExercise')">İptal</button>
-            </div>
-        </div>
-    </div>
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const COLLECTION_V2 = "fitness_users_v2";
 
-    <!-- SAĞLIK GEÇMİŞİ DÜZENLEME/SİLME MODAL -->
-    <div id="modalHealthHistory" class="modal">
-        <div class="modal-content">
-            <h3>Geçmiş Ölçümler & Düzenle/Sil</h3>
-            <div id="healthHistoryList" style="display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto;"></div>
-            <button class="btn btn-secondary" onclick="closeModalAndAutoSync('modalHealthHistory')">Kapat</button>
-        </div>
-    </div>
+    // --- DOĞRULAMA KURALLARI ---
+    const ASCII_ALNUM_RE = /^[A-Za-z0-9]+$/;
+    const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+    const TR_GSM_RE = /^(?:\+90|0)?5\d{9}$/;
 
-    <script>
-        const EXERCISE_DATABASE = {
-            "Göğüs": [
-                "Barbell Bench Press", "Incline Barbell Bench Press", "Decline Barbell Bench Press",
-                "Dumbbell Bench Press", "Incline Dumbbell Bench Press", "Decline Dumbbell Bench Press",
-                "Chest Press Machine", "Incline Chest Press Machine", "Decline Chest Press Machine",
-                "Dumbbell Fly", "Incline Dumbbell Fly", "Cable Crossover", "Low Cable Crossover",
-                "High Cable Crossover", "Single-Arm Cable Crossover", "Chest Dips", "Machine Dips",
-                "Push-Up", "Decline Push-Up", "Incline Push-Up", "Pec Deck Fly", "Machine Chest Fly",
-                "Landmine Press", "Smith Machine Bench Press", "Cable Chest Press (Standing)", "Dumbbell Pullover"
-            ],
-            "Sırt": [
-                "Pull-Up (Barfiks)", "Chin-Up", "Neutral Grip Pull-Up", "Lat Pulldown (Wide Grip)",
-                "Lat Pulldown (Close Grip / V-Bar)", "Neutral Grip Lat Pulldown", "Reverse Grip Lat Pulldown",
-                "Barbell Bent-Over Row", "Underhand Barbell Row", "Dumbbell One-Arm Row", "T-Bar Row",
-                "Seated Cable Row", "Wide Grip Seated Cable Row", "Low Row Machine", "High Row Machine",
-                "Straight-Arm Pulldown", "Chest-Supported Row", "Inverted Row (Bodyweight)",
-                "Deadlift (Conventional)", "Rack Pull", "Hyperextension", "Incline Dumbbell Row", "Rear Delt Machine Fly"
-            ],
-            "Omuz": [
-                "Barbell Overhead Press (Military Press)", "Push Press", "Dumbbell Shoulder Press",
-                "Seated Dumbbell Shoulder Press", "Arnold Press", "Dumbbell Lateral Raise",
-                "Cable Lateral Raise", "Machine Lateral Raise", "Bent-Over Rear Delt Fly",
-                "Reverse Pec Deck Fly", "Rear Delt Machine Fly", "Face Pull", "Cable Rear Delt Fly",
-                "Dumbbell Front Raise", "Plate Front Raise", "Cable Front Raise", "Barbell Shrug",
-                "Dumbbell Shrug", "Upright Row", "Landmine Press (Shoulder)"
-            ],
-            "Ön Kol": [
-                "Barbell Biceps Curl", "EZ-Bar Curl", "Z-Bar Curl", "Close-Grip EZ-Bar Curl",
-                "Dumbbell Biceps Curl", "Incline Dumbbell Biceps Curl", "Hammer Curl",
-                "Cross-Body Hammer Curl", "Preacher Curl (EZ-Bar)", "Dumbbell Preacher Curl",
-                "Concentration Curl", "Cable Biceps Curl", "High Cable (Cali) Curl", "Zottman Curl", "Incline Hammer Curl"
-            ],
-            "Arka Kol": [
-                "Cable Triceps Pushdown (Straight Bar)", "Cable Rope Pushdown", "Overhead Cable Triceps Extension",
-                "Skull Crusher (EZ-Bar)", "Dumbbell Skull Crusher", "Overhead Dumbbell Extension",
-                "Close-Grip Bench Press", "Triceps Dips", "Bench Dips", "Kickback (Dumbbell)",
-                "Cable Kickback", "Tate Press", "Close-Grip Pushdown (Rope)"
-            ],
-            "Ön Bacak": [
-                "Barbell Back Squat", "Front Squat", "Goblet Squat", "Hack Squat", "Leg Press",
-                "45-Degree Leg Press", "Leg Extension", "Walking Lunge", "Reverse Lunge",
-                "Bulgarian Split Squat", "Step-Up", "Sissy Squat", "Sled Push", "Wall Sit"
-            ],
-            "Arka Bacak": [
-                "Conventional Deadlift", "Sumo Deadlift", "Romanian Deadlift (RDL)",
-                "Dumbbell Romanian Deadlift", "Stiff-Legged Deadlift", "Lying Leg Curl",
-                "Seated Leg Curl", "Standing Leg Curl", "Good Morning", "Nordic Hamstring Curl", "Swiss Ball Hamstring Curl"
-            ],
-            "Kalça": [
-                "Barbell Hip Thrust", "Machine Hip Thrust", "Glute Bridge", "Barbell Glute Bridge",
-                "Cable Glute Kickback", "Smith Machine Kickback", "Hip Abduction Machine(İç Bacak)",
-                "Hip Adduction Machine(Dış Bacak)", "Cable Hip Abduction", "Hyper-Extension (Glute-Focused)",
-                "Cable Pull-Through", "Band Hip Thrust"
-            ],
-            "Karın": [
-                "Crunch", "Cable Crunch", "Decline Crunch", "Hanging Leg Raise", "Hanging Knee Raise",
-                "Captain's Chair Leg Raise", "Lying Leg Raise", "Plank", "Side Plank", "Ab Wheel Rollout",
-                "Russian Twist", "Woodchopper (Cable)", "Toes to Bar", "Sit-up", "Decline Sit-up",
-                "V-Sit Up", "Bicycle Crunch", "Hanging Windshield Wipers"
-            ],
-            "Bilek ve Ön Kol": [
-                "Barbell Wrist Curl", "Reverse Barbell Wrist Curl", "Dumbbell Wrist Curl",
-                "Farmer's Walk", "Plate Pinch Hold", "Dead Hang (Barfiks Barında Asılı Kalma)",
-                "Reverse Curl (Barbell)", "Wrist Roller"
-            ],
-            "Calves (Baldır)": [
-                "Standing Calf Raise", "Seated Calf Raise", "Leg Press Calf Raise",
-                "Donkey Calf Raise", "Single-Leg Calf Raise", "Box Calf Raise"
-            ],
-            "Kardiyo": [
-                "Treadmill Walk (Normal Yürüyüş)", "Incline Treadmill Walk (Rampalı/Eğimli Yürüyüş)",
-                "Treadmill Run (Koşu)", "Elliptical Trainer (Eliptik Bisiklet)",
-                "Stationary Bike / Upright Bike (Dikey Bisiklet)", "Recumbent Bike (Yatay Bisiklet)",
-                "Spinning Bike (Spinning Bisikleti)", "Rowing Machine (Kürek Makinesi)",
-                "Stair Climber / StairMaster (Merdiven Makinesi)", "Jump Rope (İp Atlama)",
-                "Jumping Jacks", "Burpees", "Mountain Climbers", "Battle Ropes"
-            ]
-        };
+    function countLettersAndDigits(str) {
+      const letters = (str.match(/[A-Za-z]/g) || []).length;
+      const digits = (str.match(/[0-9]/g) || []).length;
+      return { letters, digits };
+    }
 
-        const HEALTH_FIELDS = ["weight", "fat", "waist", "hip", "shoulder", "arm", "thigh", "neck"];
-        const HEALTH_LABELS = {
-            weight: { name: "Kilo", unit: "kg" },
-            fat: { name: "Yağ Oranı", unit: "%" },
-            waist: { name: "Bel", unit: "cm" },
-            hip: { name: "Kalça", unit: "cm" },
-            shoulder: { name: "Omuz", unit: "cm" },
-            arm: { name: "Kol", unit: "cm" },
-            thigh: { name: "Üst Bacak", unit: "cm" },
-            neck: { name: "Boyun", unit: "cm" }
-        };
+    function validateUsername(raw) {
+      const v = (raw || "").trim();
+      if (v.length < 2 || v.length > 12) return "Sporcu adı 2-12 karakter olmalıdır.";
+      if (!ASCII_ALNUM_RE.test(v)) return "Sporcu adında Türkçe karakter veya sembol olamaz.";
+      const { letters, digits } = countLettersAndDigits(v);
+      if (letters < 2 || digits < 2) return "Sporcu adı en az 2 harf ve en az 2 rakam içermelidir.";
+      return null;
+    }
 
-        let currentUser = null;
-        let currentUid = null;
-        let selectedProgramId = null;
-        let selectedAddExerciseName = "";
-        let editingExerciseIndex = null;
-        let regAvatarBase64 = "";
-        let hasUnsyncedChanges = false;
-        let isSyncingNow = false;
+    function validatePassword(raw) {
+      const v = raw || "";
+      if (v.length < 8 || v.length > 10) return "Şifre 8-10 karakter olmalıdır.";
+      if (!ASCII_ALNUM_RE.test(v)) return "Şifrede Türkçe karakter veya sembol olamaz.";
+      const { letters, digits } = countLettersAndDigits(v);
+      if (letters < 2 || digits < 2) return "Şifre en az 2 harf ve en az 2 rakam içermelidir.";
+      return null;
+    }
 
-        function getActiveFirestoreDocId() {
-            return currentUid || window.fbCurrentUid || currentUser;
+    function normalizePhone(raw) {
+      return (raw || "").replace(/[\s()-]/g, "");
+    }
+
+    // --- PERFORMANS HESAPLAMA ---
+    function calcUnits(sets, item, bodyWeightKg = 78) {
+      const factor = item.bodyWeightFactor ?? 1;
+      return (sets || []).reduce((sum, s) => {
+        if (item.mode === "weighted") {
+          const w = Number(s.weight ?? 0);
+          const r = Number(s.reps ?? 0);
+          return w > 0 && r > 0 ? sum + w * r : sum;
         }
-
-        function resolveUsernameForUid(uid, email = "") {
-            const usersDb = getUsersDB();
-            if (usersDb[uid]) return uid;
-            if (email) {
-                const matched = Object.keys(usersDb).find(u => (usersDb[u]?.email || "").toLowerCase() === email.toLowerCase());
-                if (matched) return matched;
-            }
-            if (usersDb["Yavuz"]) return "Yavuz";
-            return currentUser || uid;
+        if (item.mode === "bodyweight") {
+          const r = Number(s.reps ?? 0);
+          const extra = Number(s.weight ?? 0);
+          const load = bodyWeightKg > 0 ? bodyWeightKg * factor + extra : extra;
+          return load > 0 && r > 0 ? sum + load * r : sum;
         }
+        const sec = Number(s.durationSec ?? 0);
+        return sec > 0 ? sum + sec : sum;
+      }, 0);
+    }
 
-        function mergeUserDataPreferringLarger(localData, cloudData) {
-            const loc = {
-                programs: Array.isArray(localData?.programs) ? localData.programs : [],
-                history: Array.isArray(localData?.history) ? localData.history : [],
-                health: Array.isArray(localData?.health) ? localData.health : []
-            };
-            const cld = {
-                programs: Array.isArray(cloudData?.programs) ? cloudData.programs : [],
-                history: Array.isArray(cloudData?.history) ? cloudData.history : [],
-                health: Array.isArray(cloudData?.health) ? cloudData.health : []
-            };
+    function getStatus(scorePct, completed, hasBaseline) {
+      if (!completed) return "pending";
+      if (!hasBaseline || scorePct === null) return "first_record";
+      if (scorePct > 102) return "better";
+      if (scorePct < 98) return "worse";
+      return "same";
+    }
 
-            return {
-                programs: loc.programs.length >= cld.programs.length ? loc.programs : cld.programs,
-                history: loc.history.length >= cld.history.length ? loc.history : cld.history,
-                health: loc.health.length >= cld.health.length ? loc.health : cld.health
-            };
+    function formatBadge(scorePct, status) {
+      if (status === "pending") return { text: "Beklemede", cls: "tone-neutral" };
+      if (status === "first_record" || scorePct === null) return { text: "İlk Kayıt", cls: "tone-neutral" };
+      const pct = `%${scorePct.toFixed(1)}`;
+      if (status === "better") return { text: `${pct} · Daha İyi`, cls: "tone-success" };
+      if (status === "worse") return { text: `${pct} · Geride`, cls: "tone-danger" };
+      return { text: `${pct} · Aynı`, cls: "tone-warn" };
+    }
+
+    function evaluateWorkout(exercises, history, selectedDate, bodyWeightKg) {
+      const priorLogs = history
+        .filter((h) => h.date < selectedDate && h.sets?.length)
+        .sort((a, b) => a.date === b.date ? (a.updatedAt ?? 0) - (b.updatedAt ?? 0) : a.date.localeCompare(b.date));
+
+      const todayLogs = history.filter((h) => h.date === selectedDate);
+
+      const exResults = exercises.map((ex) => {
+        const lastPrior = [...priorLogs].reverse().find((h) => h.exerciseKey === ex.exerciseKey);
+        const currSets = todayLogs.filter((h) => h.exerciseKey === ex.exerciseKey).flatMap((h) => h.sets || []);
+        const baselineUnits = calcUnits(lastPrior?.sets || [], ex, bodyWeightKg);
+        const currUnits = calcUnits(currSets, ex, bodyWeightKg);
+        const completed = currUnits > 0;
+        const hasBaseline = baselineUnits > 0;
+        const scorePct = completed && hasBaseline ? Number(((currUnits / baselineUnits) * 100).toFixed(1)) : null;
+        return {
+          exerciseKey: ex.exerciseKey,
+          name: ex.name,
+          completed,
+          scorePct,
+          status: getStatus(scorePct, completed, hasBaseline),
+        };
+      });
+
+      const completedCount = exResults.filter((r) => r.completed).length;
+      let baseVol = 0, currVol = 0;
+      exercises.forEach((ex, i) => {
+        if (ex.mode === "duration") return;
+        const lastPrior = [...priorLogs].reverse().find((h) => h.exerciseKey === ex.exerciseKey);
+        const currSets = todayLogs.filter((h) => h.exerciseKey === ex.exerciseKey).flatMap((h) => h.sets || []);
+        const b = calcUnits(lastPrior?.sets || [], ex, bodyWeightKg);
+        const c = calcUnits(currSets, ex, bodyWeightKg);
+        if (c > 0 && b > 0) { baseVol += b; currVol += c; }
+      });
+
+      const workoutScorePct = baseVol > 0 ? Number(((currVol / baseVol) * 100).toFixed(1)) : null;
+      const workoutStatus = completedCount === 0 ? "pending" : workoutScorePct === null ? "first_record" : getStatus(workoutScorePct, true, true);
+
+      return { completedCount, workoutScorePct, workoutStatus, exResults };
+    }
+
+    // --- UYGULAMA DURUMU ---
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    let currentUid = null;
+    let state = {
+      username: "",
+      email: "",
+      age: 30,
+      selectedProgramId: "pull",
+      selectedDate: todayStr(),
+      programs: [
+        {
+          id: "pull",
+          name: "Çekiş",
+          exercises: [
+            { exerciseKey: "lat_pulldown", name: "Lat Pulldown", mode: "weighted", order: 1 },
+            { exerciseKey: "seated_row", name: "Seated Cable Row", mode: "weighted", order: 2 },
+          ],
+        },
+      ],
+      history: [],
+    };
+
+    // --- FIRESTORE SENKRON ---
+    async function saveUserV2() {
+      if (!currentUid) return;
+      await setDoc(
+        doc(db, COLLECTION_V2, currentUid),
+        {
+          username: state.username,
+          usernameLower: state.username.toLowerCase(),
+          email: state.email,
+          age: state.age,
+          programs: state.programs,
+          history: state.history,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+
+    async function isUsernameTaken(username) {
+      const q = query(collection(db, COLLECTION_V2), where("usernameLower", "==", username.toLowerCase()));
+      const snap = await getDocs(q);
+      return !snap.empty;
+    }
+
+    // --- HAREKET SIRALAMA (1..N + OTOMATİK KAYDIRMA) ---
+    function reorderExercises(program, exerciseKey, newOrderRaw) {
+      const n = program.exercises.length;
+      const target = Number(newOrderRaw);
+      if (!Number.isInteger(target) || target < 1 || target > n) {
+        alert(`Sıra numarası 1 ile ${n} arasında olmalıdır.`);
+        return;
+      }
+      const sorted = [...program.exercises].sort((a, b) => a.order - b.order);
+      const idx = sorted.findIndex((e) => e.exerciseKey === exerciseKey);
+      if (idx === -1) return;
+      const [moved] = sorted.splice(idx, 1);
+      sorted.splice(target - 1, 0, moved);
+      program.exercises = sorted.map((ex, i) => ({ ...ex, order: i + 1 }));
+    }
+
+    // --- SET EKLE VARSAYILANLARI (SADECE HAREKET ADI + EN GÜNCEL TARİH) ---
+    function fillDefaultSetInputs(exerciseName) {
+      const matches = state.history
+        .filter((h) => h.exerciseName === exerciseName && h.sets?.length)
+        .sort((a, b) => a.date === b.date ? (b.updatedAt ?? 0) - (a.updatedAt ?? 0) : b.date.localeCompare(a.date));
+
+      const latest = matches[0]?.sets?.at(-1);
+      document.getElementById("setWeight").value = latest?.weight ?? "";
+      document.getElementById("setReps").value = latest?.reps ?? "";
+      document.getElementById("setDuration").value = latest?.durationSec ?? "";
+    }
+
+    // --- RENDER ---
+    function renderAll() {
+      const prog = state.programs.find((p) => p.id === state.selectedProgramId) || state.programs[0];
+      prog.exercises.sort((a, b) => a.order - b.order);
+
+      const progSelect = document.getElementById("programSelect");
+      progSelect.innerHTML = state.programs.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+      progSelect.value = prog.id;
+      document.getElementById("selectedDate").value = state.selectedDate;
+
+      const evalRes = evaluateWorkout(prog.exercises, state.history, state.selectedDate, 78);
+
+      // Son yapılan antrenman özeti başlıkta
+      const priorDates = [...new Set(state.history.filter((h) => h.date < state.selectedDate && h.sets?.length).map((h) => h.date))].sort();
+      let headerSuffix = "";
+      if (priorDates.length) {
+        const lastDate = priorDates.at(-1);
+        const prevEval = evaluateWorkout(prog.exercises, state.history, lastDate, 78);
+        if (prevEval.workoutScorePct !== null) {
+          headerSuffix = ` — Son Antrenman (${lastDate}): %${prevEval.workoutScorePct.toFixed(1)}`;
         }
+      }
+      document.getElementById("programHeaderTitle").textContent = `${prog.name}${headerSuffix}`;
 
-        window.onAuthStateChangedCallback = function(user) {
-            if (user) {
-                currentUid = user.uid;
-            } else {
-                currentUid = null;
-            }
-        };
+      const progBadge = document.getElementById("programPerfBadge");
+      if (evalRes.completedCount > 0) {
+        const b = formatBadge(evalRes.workoutScorePct, evalRes.workoutStatus);
+        progBadge.textContent = b.text;
+        progBadge.className = `badge ${b.cls}`;
+        progBadge.classList.remove("hidden");
+      } else {
+        progBadge.classList.add("hidden");
+      }
 
-        window.onFirebaseInit = async function() {
-            if (window.fbCurrentUid) {
-                currentUid = window.fbCurrentUid;
-            }
-            await pullAllUsersFromCloud();
-            populateLoginUserDropdown();
-            onLoginUserSelectChange();
+      // Hareket listesi
+      const exList = document.getElementById("exerciseList");
+      exList.innerHTML = prog.exercises.map((ex) => {
+        const r = evalRes.exResults.find((x) => x.exerciseKey === ex.exerciseKey);
+        const badgeHtml = r && r.completed
+          ? (() => { const b = formatBadge(r.scorePct, r.status); return `<span class="badge ${b.cls}">${b.text}</span>`; })()
+          : "";
+        return `
+          <div class="ex-row">
+            <button type="button" class="order-btn" data-order-key="${ex.exerciseKey}" title="Sırayı değiştirmek için tıkla">${ex.order}</button>
+            <div><strong>${ex.name}</strong> <span style="color:var(--muted);font-size:12px;">(${ex.mode})</span></div>
+            <div>${badgeHtml}</div>
+          </div>
+        `;
+      }).join("");
 
-            if (currentUser) {
-                if (hasUnsyncedChanges) {
-                    await syncToCloud(false);
-                } else {
-                    await pullUserDataFromCloud(currentUser);
-                    refreshCurrentView();
-                }
-            }
-        };
+      exList.querySelectorAll("[data-order-key]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const key = btn.dataset.orderKey;
+          const val = prompt(`Yeni sıra numarası (1 - ${prog.exercises.length}):`, btn.textContent.trim());
+          if (val === null) return;
+          reorderExercises(prog, key, val);
+          renderAll();
+          await saveUserV2();
+        });
+      });
 
-        document.addEventListener("DOMContentLoaded", async () => {
-            initDefaultUser();
-            populateLoginUserDropdown();
-            onLoginUserSelectChange();
-            setTodayDates();
-            updateSyncIndicator();
+      // Set seçici
+      const setExSelect = document.getElementById("setExSelect");
+      const prevSelected = setExSelect.value;
+      setExSelect.innerHTML = prog.exercises.map((ex) => `<option value="${ex.name}">${ex.name}</option>`).join("");
+      if (prevSelected && prog.exercises.some((e) => e.name === prevSelected)) setExSelect.value = prevSelected;
+      fillDefaultSetInputs(setExSelect.value);
 
-            if (window.fbReady) {
-                await pullAllUsersFromCloud();
-                populateLoginUserDropdown();
-                onLoginUserSelectChange();
-            }
+      // Rapor seçici
+      const reportExSelect = document.getElementById("reportExSelect");
+      const prevReportEx = reportExSelect.value;
+      const allNames = [...new Set(prog.exercises.map((e) => e.name))];
+      reportExSelect.innerHTML = allNames.map((n) => `<option value="${n}">${n}</option>`).join("");
+      if (prevReportEx && allNames.includes(prevReportEx)) reportExSelect.value = prevReportEx;
+      renderHistoryChart();
+    }
+
+    // --- ÇUBUK GRAFİK (HACİM + MAX AĞIRLIK) ---
+    function renderHistoryChart() {
+      const canvas = document.getElementById("historyChart");
+      const ctx = canvas.getContext("2d");
+      const exName = document.getElementById("reportExSelect").value;
+      const days = Number(document.getElementById("reportRange").value || 30);
+
+      const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+      const map = new Map();
+
+      state.history
+        .filter((h) => h.exerciseName === exName && h.date >= cutoff && h.sets?.length)
+        .forEach((h) => {
+          const entry = map.get(h.date) || { date: h.date, volume: 0, maxWeight: 0 };
+          h.sets.forEach((s) => {
+            const w = Number(s.weight ?? 0);
+            const r = Number(s.reps ?? 0);
+            if (w > 0 && r > 0) entry.volume += w * r;
+            if (w > entry.maxWeight) entry.maxWeight = w;
+          });
+          map.set(h.date, entry);
         });
 
-        window.addEventListener("online", () => {
-            if (hasUnsyncedChanges && currentUser) {
-                syncToCloud(true);
-            }
+      const bars = [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!bars.length) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "14px system-ui";
+        ctx.fillText("Seçili hareket ve tarih aralığında kayıt yok.", 20, 40);
+        return;
+      }
+
+      const pad = { top: 36, right: 20, bottom: 42, left: 60 };
+      const plotW = canvas.width - pad.left - pad.right;
+      const plotH = canvas.height - pad.top - pad.bottom;
+      const maxVol = Math.max(...bars.map((b) => b.volume), 1);
+      const stepX = plotW / bars.length;
+      const barW = Math.max(12, Math.min(48, stepX * 0.6));
+
+      bars.forEach((b, i) => {
+        const x = pad.left + i * stepX + (stepX - barW) / 2;
+        const bh = (b.volume / maxVol) * plotH;
+        const y = canvas.height - pad.bottom - bh;
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(x, y, barW, bh);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "600 11px system-ui";
+        ctx.textAlign = "center";
+        if (b.maxWeight > 0) ctx.fillText(`${b.maxWeight}kg`, x + barW / 2, Math.max(14, y - 6));
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(b.date.slice(5), x + barW / 2, canvas.height - pad.bottom + 18);
+      });
+    }
+
+    // --- OLAYLAR ---
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("regMsg");
+      msg.textContent = "";
+
+      const username = document.getElementById("regUsername").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      const phone = normalizePhone(document.getElementById("regPhone").value);
+      const gender = document.getElementById("regGender").value;
+      const age = Number(document.getElementById("regAge").value);
+      const avatarUrl = document.getElementById("regAvatar").value.trim();
+
+      const uErr = validateUsername(username);
+      if (uErr) return (msg.textContent = uErr);
+      if (!EMAIL_RE.test(email)) return (msg.textContent = "Geçerli bir e-posta girin.");
+      const pErr = validatePassword(password);
+      if (pErr) return (msg.textContent = pErr);
+      if (!TR_GSM_RE.test(phone)) return (msg.textContent = "Geçerli bir telefon numarası girin.");
+      if (!gender || !age) return (msg.textContent = "Profil resmi hariç tüm alanlar zorunludur.");
+
+      try {
+        if (await isUsernameTaken(username)) {
+          msg.textContent = "Bu sporcu adı zaten kayıtlı.";
+          return;
+        }
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await sendEmailVerification(cred.user);
+
+        await setDoc(doc(db, COLLECTION_V2, cred.user.uid), {
+          username,
+          usernameLower: username.toLowerCase(),
+          email,
+          phone,
+          gender,
+          age,
+          avatarUrl: avatarUrl || null,
+          programs: state.programs,
+          history: [],
+          createdAt: serverTimestamp(),
         });
 
-        window.addEventListener("beforeunload", () => {
-            if (hasUnsyncedChanges && currentUser) {
-                syncToCloud(false);
-            }
+        await signOut(auth);
+        document.getElementById("verifyNotice").classList.remove("hidden");
+      } catch (err) {
+        msg.textContent = err.code === "auth/email-already-in-use"
+          ? "Bu e-posta adresi zaten kullanımda."
+          : err.message;
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("loginMsg");
+      msg.textContent = "";
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        if (!cred.user.emailVerified) {
+          document.getElementById("resendVerifyBtn").classList.remove("hidden");
+          await signOut(auth);
+          msg.textContent = "E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzu kontrol edin.";
+        }
+      } catch (err) {
+        msg.textContent = "E-posta veya şifre hatalı.";
+      }
+    });
+
+    document.getElementById("openForgotBtn").addEventListener("click", () => {
+      document.getElementById("forgotCard").classList.remove("hidden");
+    });
+    document.getElementById("closeForgotBtn").addEventListener("click", () => {
+      document.getElementById("forgotCard").classList.add("hidden");
+    });
+    document.getElementById("forgotForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
+      await sendPasswordResetEmail(auth, email);
+      document.getElementById("forgotMsg").textContent = "Eğer hesap mevcutsa şifre sıfırlama bağlantısı gönderildi.";
+    });
+
+    document.getElementById("goLoginLink").addEventListener("click", () => {
+      document.getElementById("verifyNotice").classList.add("hidden");
+      document.getElementById("loginEmail").focus();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+
+    document.getElementById("selectedDate").addEventListener("change", (e) => {
+      state.selectedDate = e.target.value || todayStr();
+      renderAll();
+    });
+
+    document.getElementById("setExSelect").addEventListener("change", (e) => {
+      fillDefaultSetInputs(e.target.value);
+    });
+
+    document.getElementById("saveSetBtn").addEventListener("click", async () => {
+      const prog = state.programs.find((p) => p.id === state.selectedProgramId) || state.programs[0];
+      const exName = document.getElementById("setExSelect").value;
+      const ex = prog.exercises.find((x) => x.name === exName);
+      if (!ex) return;
+
+      const setObj = {
+        weight: Number(document.getElementById("setWeight").value || 0),
+        reps: Number(document.getElementById("setReps").value || 0),
+        durationSec: Number(document.getElementById("setDuration").value || 0),
+      };
+
+      const existing = state.history.find((h) => h.date === state.selectedDate && h.exerciseKey === ex.exerciseKey);
+      if (existing) {
+        existing.sets.push(setObj);
+        existing.updatedAt = Date.now();
+      } else {
+        state.history.push({
+          id: `${state.selectedDate}_${ex.exerciseKey}`,
+          date: state.selectedDate,
+          exerciseKey: ex.exerciseKey,
+          exerciseName: ex.name,
+          sets: [setObj],
+          updatedAt: Date.now(),
         });
-
-        function onLoginUserSelectChange() {
-            const username = document.getElementById("loginUserSelect")?.value;
-            const emailInput = document.getElementById("loginEmail");
-            if (!username || !emailInput) return;
-            const db = getUsersDB();
-            if (db[username]?.email && !emailInput.value.trim()) {
-                emailInput.value = db[username].email;
-            }
-        }
-
-        function updateSyncIndicator() {
-            const indicator = document.getElementById("globalSyncIndicator");
-            const label = document.getElementById("globalSyncLabel");
-            if (!indicator || !label) return;
-
-            indicator.classList.remove("unsynced", "syncing");
-            if (isSyncingNow) {
-                indicator.classList.add("syncing");
-                label.innerText = "Senkronize Ediliyor...";
-            } else if (hasUnsyncedChanges) {
-                indicator.classList.add("unsynced");
-                label.innerText = "Senkronize Bekliyor";
-            } else {
-                label.innerText = "Senkronize";
-            }
-        }
-
-        function markDirty() {
-            hasUnsyncedChanges = true;
-            updateSyncIndicator();
-        }
-
-        function markClean() {
-            hasUnsyncedChanges = false;
-            updateSyncIndicator();
-        }
-
-        function manualSyncClick() {
-            if (!currentUser) {
-                showToast("Önce giriş yapmalısınız.", "warning");
-                return;
-            }
-            syncToCloud(true);
-        }
-
-        // BULUT SENKRONİZASYONU (FIRESTORE -> fitness_users/{uid})
-        async function syncToCloud(showNotification = false) {
-            if (!currentUser) return;
-            if (!window.fbReady || !window.fbDb) {
-                if (showNotification) showToast("Bulut bağlantısı çevrimdışı, veriler telefon hafızasında tutuldu.", "warning");
-                return;
-            }
-            if (!navigator.onLine) {
-                if (showNotification) showToast("İnternet bağlantısı yok. Çevrimiçi olunca otomatik senkronize edilecek.", "warning");
-                return;
-            }
-
-            const docId = getActiveFirestoreDocId();
-            if (!docId) return;
-
-            isSyncingNow = true;
-            updateSyncIndicator();
-
-            try {
-                const usersDb = getUsersDB();
-                const userProfile = usersDb[currentUser] || {};
-                const localData = getUserData(currentUser);
-
-                const uidRef = window.fbDoc(window.fbDb, "fitness_users", docId);
-                let finalData = localData;
-
-                try {
-                    const existingSnap = await window.fbGetDoc(uidRef);
-                    if (existingSnap.exists()) {
-                        finalData = mergeUserDataPreferringLarger(localData, existingSnap.data());
-                    } else if (docId !== currentUser) {
-                        const legacySnap = await window.fbGetDoc(window.fbDoc(window.fbDb, "fitness_users", currentUser));
-                        if (legacySnap.exists()) {
-                            finalData = mergeUserDataPreferringLarger(localData, legacySnap.data());
-                        }
-                    }
-                } catch (readErr) {
-                    console.warn("Pre-sync check warning:", readErr);
-                }
-
-                localStorage.setItem(`fbr_user_${currentUser}`, JSON.stringify(finalData));
-
-                const payload = {
-                    uid: currentUid || window.fbCurrentUid || null,
-                    username: currentUser,
-                    email: userProfile.email || "",
-                    profile: userProfile,
-                    programs: finalData.programs || [],
-                    history: finalData.history || [],
-                    health: finalData.health || [],
-                    updatedAt: new Date().toISOString()
-                };
-
-                await window.fbSetDoc(uidRef, payload, { merge: true });
-
-                isSyncingNow = false;
-                markClean();
-                if (showNotification) {
-                    showToast(`Veriler buluta senkronize edildi (${docId})!`, "info");
-                }
-            } catch (err) {
-                console.error("Cloud sync failed:", err);
-                isSyncingNow = false;
-                updateSyncIndicator();
-                if (showNotification) {
-                   showToast("Hata: " + (err?.code || err?.message || err), "error");
-                }
-            }
-        }
-
-        async function pullAllUsersFromCloud() {
-            if (!window.fbReady || !window.fbDb || !navigator.onLine) return;
-            try {
-                const colRef = window.fbCollection(window.fbDb, "fitness_users");
-                const snapshot = await window.fbGetDocs(colRef);
-                const localUsers = getUsersDB();
-                let changed = false;
-
-                snapshot.forEach(docSnap => {
-                    const docId = docSnap.id;
-                    const data = docSnap.data();
-                    if (!data) return;
-
-                    const mappedUsername = data.username || resolveUsernameForUid(docId, data.email || "");
-                    if (data.profile && mappedUsername) {
-                        localUsers[mappedUsername] = {
-                            ...(localUsers[mappedUsername] || {}),
-                            ...data.profile
-                        };
-                        changed = true;
-                    }
-
-                    if (mappedUsername && (data.programs || data.history || data.health)) {
-                        const existingLocal = getUserData(mappedUsername);
-                        const merged = mergeUserDataPreferringLarger(existingLocal, data);
-                        if (!hasUnsyncedChanges || mappedUsername !== currentUser) {
-                            localStorage.setItem(`fbr_user_${mappedUsername}`, JSON.stringify(merged));
-                        }
-                    }
-                });
-
-                if (changed) {
-                    localStorage.setItem("fbr_users_db", JSON.stringify(localUsers));
-                }
-            } catch (err) {
-                console.error("Cloud fetch users error:", err);
-            }
-        }
-
-        async function pullUserDataFromCloud(username) {
-            if (!window.fbReady || !window.fbDb || !navigator.onLine) return false;
-            const uid = currentUid || window.fbCurrentUid;
-            const localData = getUserData(username);
-
-            try {
-                if (uid) {
-                    const uidRef = window.fbDoc(window.fbDb, "fitness_users", uid);
-                    const snap = await window.fbGetDoc(uidRef);
-                    if (snap.exists()) {
-                        const data = snap.data();
-                        if (data.profile) {
-                            const usersDb = getUsersDB();
-                            usersDb[username] = { ...(usersDb[username] || {}), ...data.profile };
-                            localStorage.setItem("fbr_users_db", JSON.stringify(usersDb));
-                        }
-                        const merged = mergeUserDataPreferringLarger(localData, data);
-                        localStorage.setItem(`fbr_user_${username}`, JSON.stringify(merged));
-                        markClean();
-                        return true;
-                    }
-                }
-
-                // UID belgesi henüz yoksa legacy kullanıcı adından okumayı dene
-                const legacyRef = window.fbDoc(window.fbDb, "fitness_users", username);
-                const legacySnap = await window.fbGetDoc(legacyRef);
-                if (legacySnap.exists()) {
-                    const data = legacySnap.data();
-                    const merged = mergeUserDataPreferringLarger(localData, data);
-                    localStorage.setItem(`fbr_user_${username}`, JSON.stringify(merged));
-                    return true;
-                }
-            } catch (err) {
-                console.error("Pull user data error:", err);
-            }
-            return false;
-        }
-
-        function showToast(msg, type = "info") {
-            const container = document.getElementById("toastContainer");
-            const toast = document.createElement("div");
-            toast.className = `toast ${type}`;
-            toast.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.remove()" style="background:none;border:none;color:white;cursor:pointer;margin-left:8px;">✕</button>`;
-            container.appendChild(toast);
-            setTimeout(() => toast.remove(), 4000);
-        }
-
-        function getTodayStr() {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        }
-
-        function setTodayDates() {
-            const today = getTodayStr();
-            const wInput = document.getElementById("workoutDateInput");
-            const hInput = document.getElementById("healthDateInput");
-            const eInput = document.getElementById("editHistoryDateInput");
-            if (wInput) { wInput.value = today; wInput.max = today; }
-            if (hInput) { hInput.value = today; hInput.max = today; }
-            if (eInput) { eInput.max = today; }
-        }
-
-        function validateWorkoutDate(input) {
-            const today = getTodayStr();
-            if (input.value > today) {
-                showToast("Hata: Güncel tarihin ilerisinde bir antrenman tarihi seçilemez!", "error");
-                input.value = today;
-            }
-        }
-
-        function navigateTo(viewId) {
-            if (currentUser && hasUnsyncedChanges) {
-                syncToCloud(false);
-            }
-            document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-            document.getElementById(viewId).classList.add("active");
-            if (viewId === 'viewWorkoutMenu') renderProgramList();
-            if (viewId === 'viewReports') renderReports();
-            if (viewId === 'viewHealthInput') {
-                setTodayDates();
-                loadHealthFormForDate(document.getElementById("healthDateInput").value);
-            }
-            if (viewId === 'viewHealthCharts') {
-                document.getElementById("healthChartResultCard").style.display = "none";
-            }
-        }
-
-        function refreshCurrentView() {
-            const activeView = document.querySelector(".view.active");
-            if (!activeView) return;
-            if (activeView.id === 'viewWorkoutMenu') renderProgramList();
-            if (activeView.id === 'viewWorkoutDetail' && selectedProgramId) renderWorkoutExercises();
-            if (activeView.id === 'viewReports') renderReports();
-            if (activeView.id === 'viewHealthInput') loadHealthFormForDate(document.getElementById("healthDateInput").value);
-        }
-
-        function closeModal(modalId) {
-            document.getElementById(modalId).style.display = "none";
-        }
-
-        function closeModalAndAutoSync(modalId) {
-            closeModal(modalId);
-            if (currentUser && hasUnsyncedChanges) {
-                syncToCloud(false);
-            }
-        }
-
-        function openModal(modalId) {
-            document.getElementById(modalId).style.display = "flex";
-        }
-
-        function getUsersDB() { return JSON.parse(localStorage.getItem("fbr_users_db") || "{}"); }
-        function saveUsersDB(db) {
-            localStorage.setItem("fbr_users_db", JSON.stringify(db));
-            if (currentUser) markDirty();
-        }
-        function getUserData(username) {
-            const raw = JSON.parse(localStorage.getItem(`fbr_user_${username}`) || "{}");
-            return {
-                programs: Array.isArray(raw.programs) ? raw.programs : [],
-                history: Array.isArray(raw.history) ? raw.history : [],
-                health: Array.isArray(raw.health) ? raw.health : []
-            };
-        }
-        function saveUserData(username, data) {
-            localStorage.setItem(`fbr_user_${username}`, JSON.stringify(data));
-            if (currentUser) markDirty();
-        }
-
-        function isValidTurkishPhone(phone) {
-            const regex = /^(\+90|0)?\s*5\d{2}\s*\d{3}\s*\d{2}\s*\d{2}$/;
-            return regex.test(phone.trim());
-        }
-
-        function sanitizeDecimalInput(input) {
-            input.value = input.value.replace(/,/g, '.');
-        }
-
-        function initDefaultUser() {
-            const db = getUsersDB();
-            if (!db["Yavuz"]) {
-                db["Yavuz"] = { 
-                    password: "1234", email: "yavuz@deniz.com", phone: "+90 532 100 00 00", gender: "Erkek", age: 45, 
-                    secQuestion: "En sevdiğin spor?", secAnswer: "fitness", avatar: "" 
-                };
-                localStorage.setItem("fbr_users_db", JSON.stringify(db));
-
-                const yavuzData = {
-                    programs: [{ id: "p1", name: "Göğüs & Ön Kol", exercises: [{ name: "Barbell Bench Press", weighted: true }, { name: "Barbell Biceps Curl", weighted: true }] }],
-                    history: [],
-                    health: []
-                };
-                localStorage.setItem("fbr_user_Yavuz", JSON.stringify(yavuzData));
-            }
-        }
-
-        function populateLoginUserDropdown() {
-            const db = getUsersDB();
-            const select = document.getElementById("loginUserSelect");
-            const prevVal = select.value;
-            select.innerHTML = '<option value="">-- Sporcu Seçin --</option>';
-            Object.keys(db).forEach(u => {
-                select.innerHTML += `<option value="${u}">${u}</option>`;
-            });
-            if (prevVal && db[prevVal]) {
-                select.value = prevVal;
-            } else if (db["Yavuz"]) {
-                select.value = "Yavuz";
-            }
-        }
-
-        async function handleLogin() {
-            const selectedUsername = document.getElementById("loginUserSelect").value;
-            const emailInput = document.getElementById("loginEmail").value.trim();
-            const pass = document.getElementById("loginPassword").value;
-            const db = getUsersDB();
-
-            let username = selectedUsername;
-            if (!username && emailInput) {
-                username = Object.keys(db).find(u => (db[u]?.email || "").toLowerCase() === emailInput.toLowerCase()) || "";
-            }
-            const emailToUse = emailInput || (username && db[username]?.email) || "";
-
-            if (!pass) return showToast("Lütfen şifrenizi girin", "warning");
-
-            let authSucceeded = false;
-            if (window.fbReady && window.fbAuth && window.fbSignInEmail && emailToUse && navigator.onLine) {
-                try {
-                    const cred = await window.fbSignInEmail(window.fbAuth, emailToUse, pass);
-                    currentUid = cred.user.uid;
-                    window.fbCurrentUid = cred.user.uid;
-                    authSucceeded = true;
-                } catch (authErr) {
-                    console.warn("Firebase Auth login info:", authErr?.code || authErr);
-                }
-            }
-
-            if (!username && authSucceeded) {
-                username = resolveUsernameForUid(currentUid, emailToUse);
-            }
-
-            const localUserOk = !!(username && db[username] && db[username].password === pass);
-
-            if (!authSucceeded && !localUserOk) {
-                return showToast("Giriş başarısız! E-posta/kullanıcı ve şifreyi kontrol edin.", "error");
-            }
-
-            currentUser = username || "Sporcu";
-            if (!db[currentUser]) {
-                db[currentUser] = {
-                    email: emailToUse,
-                    gender: "Erkek",
-                    age: 45,
-                    avatar: ""
-                };
-                localStorage.setItem("fbr_users_db", JSON.stringify(db));
-            } else if (emailToUse && !db[currentUser].email) {
-                db[currentUser].email = emailToUse;
-                localStorage.setItem("fbr_users_db", JSON.stringify(db));
-            }
-
-            document.getElementById("userNameHeader").innerText = currentUser;
-            document.getElementById("userAvatarHeader").src = db[currentUser].avatar || "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%231c273e'/><text x='50' y='65' font-size='40' text-anchor='middle' fill='%2300ff88'>👤</text></svg>";
-
-            const cloudHadData = await pullUserDataFromCloud(currentUser);
-            await syncToCloud(false);
-
-            showToast(`Hoş geldin, ${currentUser}!${currentUid ? " (Auth Aktif)" : ""}`, "info");
-            navigateTo("viewPage2");
-        }
-
-        async function handleLogout() {
-            if (currentUser && hasUnsyncedChanges) {
-                await syncToCloud(false);
-            }
-            if (window.fbReady && window.fbAuth && window.fbSignOut) {
-                try {
-                    await window.fbSignOut(window.fbAuth);
-                } catch (e) {
-                    console.warn("Sign out error:", e);
-                }
-            }
-            currentUser = null;
-            currentUid = null;
-            markClean();
-            document.getElementById("loginPassword").value = "";
-            navigateTo("viewPage1");
-        }
-
-        // REGISTER
-        function showRegisterModal() { openModal("modalRegister"); }
-
-        function handleAvatarSelect(evt) {
-            const file = evt.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const canvas = document.createElement("canvas");
-                        canvas.width = 200; canvas.height = 200;
-                        const ctx = canvas.getContext("2d");
-                        const min = Math.min(img.width, img.height);
-                        ctx.drawImage(img, (img.width-min)/2, (img.height-min)/2, min, min, 0, 0, 200, 200);
-                        regAvatarBase64 = canvas.toDataURL("image/jpeg", 0.85);
-                    };
-                    img.src = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            }
-        }
-
-        async function submitRegistration() {
-            const u = document.getElementById("regUsername").value.trim();
-            const p = document.getElementById("regPassword").value.trim();
-            const e = document.getElementById("regEmail").value.trim();
-            const ph = document.getElementById("regPhone").value.trim();
-            const g = document.getElementById("regGender").value;
-            const a = document.getElementById("regAge").value;
-            const q = document.getElementById("regSecQuestion").value.trim();
-            const ans = document.getElementById("regSecAnswer").value.trim();
-
-            if (!u || !p || !e || !ph || !a || !q || !ans) {
-                return showToast("Lütfen tüm zorunlu (*) alanları doldurun!", "warning");
-            }
-
-            if (!isValidTurkishPhone(ph)) {
-                return showToast("Hata: Telefon numarası geçersiz! Lütfen (+90 532 100 00 00) formatında giriniz.", "error");
-            }
-
-            const db = getUsersDB();
-            if (db[u]) return showToast("Bu kullanıcı adı zaten mevcut!", "error");
-
-            db[u] = { password: p, email: e, phone: ph, gender: g, age: a, secQuestion: q, secAnswer: ans.toLowerCase(), avatar: regAvatarBase64 };
-            saveUsersDB(db);
-            saveUserData(u, { programs: [], history: [], health: [] });
-
-            const targetDocId = currentUid || window.fbCurrentUid || u;
-            if (window.fbReady && window.fbDb && navigator.onLine) {
-                try {
-                    const userRef = window.fbDoc(window.fbDb, "fitness_users", targetDocId);
-                    await window.fbSetDoc(userRef, {
-                        uid: currentUid || window.fbCurrentUid || null,
-                        username: u,
-                        email: e,
-                        profile: db[u],
-                        programs: [],
-                        history: [],
-                        health: [],
-                        updatedAt: new Date().toISOString()
-                    }, { merge: true });
-                } catch (err) {
-                    console.error("Cloud register sync error:", err);
-                }
-            }
-
-            populateLoginUserDropdown();
-            document.getElementById("loginUserSelect").value = u;
-            document.getElementById("loginEmail").value = e;
-            closeModal("modalRegister");
-            showToast("Sporcu kaydı başarıyla oluşturuldu!", "info");
-        }
-
-        // FORGOT PASSWORD
-        let targetForgotUser = null;
-
-        function openForgotPasswordModal() {
-            document.getElementById("forgotStep1").style.display = "block";
-            document.getElementById("forgotStep2").style.display = "none";
-            document.getElementById("forgotIdentityInput").value = "";
-            openModal("modalForgotPassword");
-        }
-
-        function verifyForgotIdentity() {
-            const input = document.getElementById("forgotIdentityInput").value.trim();
-            if (!input) return showToast("E-Posta veya Telefon giriniz!", "warning");
-
-            const db = getUsersDB();
-            targetForgotUser = null;
-
-            Object.keys(db).forEach(u => {
-                if (db[u].email === input || db[u].phone === input) targetForgotUser = u;
-            });
-
-            if (targetForgotUser) {
-                const uData = db[targetForgotUser];
-                document.getElementById("forgotQuestionText").innerText = `Soru: "${uData.secQuestion}"`;
-                document.getElementById("forgotStep1").style.display = "none";
-                document.getElementById("forgotStep2").style.display = "block";
-            } else {
-                showToast("Bu bilgilere ait bir kullanıcı bulunamadı!", "error");
-            }
-        }
-
-        function verifyForgotAnswer() {
-            const ans = document.getElementById("forgotAnswerInput").value.trim().toLowerCase();
-            const db = getUsersDB();
-            const uData = db[targetForgotUser];
-
-            if (ans && ans === uData.secAnswer) {
-                alert(`Doğrulama Başarılı!\nKullanıcı Şifreniz: ${uData.password}`);
-                closeModal("modalForgotPassword");
-            } else {
-                alert("Girdiğiniz cevap hatalı. Lütfen tekrar deneyiniz veya sistem yöneticisi Yavuz Deniz ile iletişime geçiniz.");
-            }
-        }
-
-        // PROFILE UPDATE
-        function openProfileUpdateModal() {
-            const db = getUsersDB();
-            const uData = db[currentUser];
-            document.getElementById("editEmail").value = uData.email || "";
-            document.getElementById("editPhone").value = uData.phone || "";
-            document.getElementById("editPassword").value = "";
-            openModal("modalProfileUpdate");
-        }
-
-        function saveProfileUpdate() {
-            const db = getUsersDB();
-            const uData = db[currentUser];
-            const newPhone = document.getElementById("editPhone").value.trim();
-
-            if (newPhone && !isValidTurkishPhone(newPhone)) {
-                return showToast("Geçersiz telefon formatı! (+90 5XX...)", "error");
-            }
-
-            uData.email = document.getElementById("editEmail").value.trim();
-            if (newPhone) uData.phone = newPhone;
-            const newPass = document.getElementById("editPassword").value.trim();
-            if (newPass) uData.password = newPass;
-
-            saveUsersDB(db);
-            closeModalAndAutoSync("modalProfileUpdate");
-            showToast("Profil güncellendi!", "info");
-        }
-
-        // HAREKET GÖRSELİ GÖSTERME (GITHUB REPO İÇERİSİNDEN [Hareket Adı].png)
-        function openExerciseImageModal(exName) {
-            if (!exName) return;
-            document.getElementById("exerciseImageModalTitle").innerText = exName;
-            const container = document.getElementById("exerciseImageContainer");
-            container.innerHTML = "";
-
-            const img = document.createElement("img");
-            const encodedName = encodeURIComponent(exName);
-            img.src = encodedName + ".png";
-            img.alt = exName;
-            img.onerror = function() {
-                container.innerHTML = "";
-            };
-            container.appendChild(img);
-            openModal("modalExerciseImage");
-        }
-
-        function openSelectedExerciseImageModal() {
-            if (!selectedAddExerciseName) return;
-            openExerciseImageModal(selectedAddExerciseName);
-        }
-
-        function isRecordForProgram(h, prog, uData) {
-            if (h.userName && h.userName !== currentUser) return false;
-            if (h.programId) {
-                return h.programId === prog.id;
-            }
-            if (h.programName) {
-                return h.programName === prog.name;
-            }
-            return uData.programs.length > 0 && uData.programs[0].id === prog.id;
-        }
-
-        function normalizeExerciseText(value) {
-            return String(value || "").normalize("NFKC")
-                .replace(/[‐‑‒–—−]/g, "-").toLocaleLowerCase("tr-TR").trim();
-        }
-
-        function getCategoryExerciseList(category) {
-            const all = category === "Hepsi"
-                ? Object.values(EXERCISE_DATABASE).flat()
-                : (EXERCISE_DATABASE[category] || []);
-            const unique = new Set();
-            return all.filter(name => {
-                const key = normalizeExerciseText(name);
-                if (unique.has(key)) return false;
-                unique.add(key);
-                return true;
-            });
-        }
-
-        function isMetricCategory(category) {
-            return category === "Kardiyo" || category === "Calves (Baldır)" || category === "Baldır";
-        }
-
-        function isMetricExercise(exercise) {
-            if (!exercise) return false;
-            return exercise.trackingType === "metrics" ||
-                isMetricCategory(exercise.category || findCategoryForExercise(exercise.name));
-        }
-
-        function isMetricRecord(record) {
-            return !!(record && record.metrics && typeof record.metrics === "object");
-        }
-
-        function getDefaultMetricTypes(exerciseName) {
-            const treadmill = normalizeExerciseText(exerciseName).includes("treadmill");
-            return {
-                intensityType: treadmill ? "incline" : "level",
-                distanceType: treadmill ? "speed" : "distance"
-            };
-        }
-
-        function makeMetricFieldsMarkup(exerciseName, values = {}) {
-            const defaults = getDefaultMetricTypes(exerciseName);
-            const intensityType = values.intensityType || defaults.intensityType;
-            const distanceType = values.distanceType || defaults.distanceType;
-            const duration = values.duration ?? "";
-            const levelIncline = values.levelIncline ?? "";
-            const speedDistance = values.speedDistance ?? "";
-            return `
-                <div class="metric-grid">
-                    <div class="metric-field">
-                        <label>1. Süre (dakika) *</label>
-                        <input class="metric-duration" type="text" inputmode="decimal" value="${duration}"
-                               placeholder="Örn: 30" oninput="sanitizeDecimalInput(this)">
-                    </div>
-                    <div class="metric-field">
-                        <label>2. Seviye / Eğim *</label>
-                        <select class="metric-intensity-type">
-                            <option value="level" ${intensityType === "level" ? "selected" : ""}>Seviye</option>
-                            <option value="incline" ${intensityType === "incline" ? "selected" : ""}>Eğim (%)</option>
-                        </select>
-                        <input class="metric-level-incline" type="text" inputmode="decimal" value="${levelIncline}"
-                               placeholder="Örn: 5" oninput="sanitizeDecimalInput(this)">
-                    </div>
-                    <div class="metric-field">
-                        <label>3. Hız / Mesafe *</label>
-                        <select class="metric-distance-type">
-                            <option value="speed" ${distanceType === "speed" ? "selected" : ""}>Hız (km/sa)</option>
-                            <option value="distance" ${distanceType === "distance" ? "selected" : ""}>Mesafe (km)</option>
-                        </select>
-                        <input class="metric-speed-distance" type="text" inputmode="decimal" value="${speedDistance}"
-                               placeholder="Örn: 4.5" oninput="sanitizeDecimalInput(this)">
-                    </div>
-                </div>
-                <p class="metric-help">Üç ölçüm de zorunludur. Eğim 0 olabilir; ilgili cihazın
-                gösterdiği seviye ve hız/mesafe türünü seçiniz.</p>
-            `;
-        }
-
-        function getMetricFormValues(container) {
-            const durationStr = container.querySelector(".metric-duration")?.value.trim() ?? "";
-            const intensityStr = container.querySelector(".metric-level-incline")?.value.trim() ?? "";
-            const distanceStr = container.querySelector(".metric-speed-distance")?.value.trim() ?? "";
-            if (!durationStr || !intensityStr || !distanceStr) {
-                showToast("Süre, Seviye/Eğim ve Hız/Mesafe alanlarının tamamı zorunludur.", "warning");
-                return null;
-            }
-            const duration = Number(durationStr.replace(",", "."));
-            const levelIncline = Number(intensityStr.replace(",", "."));
-            const speedDistance = Number(distanceStr.replace(",", "."));
-            if (![duration, levelIncline, speedDistance].every(Number.isFinite) ||
-                duration <= 0 || levelIncline < 0 || speedDistance < 0) {
-                showToast("Süre sıfırdan büyük; diğer iki ölçüm sıfır veya pozitif olmalıdır.", "error");
-                return null;
-            }
-            return {
-                duration, levelIncline, speedDistance,
-                intensityType: container.querySelector(".metric-intensity-type")?.value === "incline" ? "incline" : "level",
-                distanceType: container.querySelector(".metric-distance-type")?.value === "distance" ? "distance" : "speed"
-            };
-        }
-
-        function formatHistorySummary(record, detailed = false) {
-            if (isMetricRecord(record)) {
-                const m = record.metrics;
-                const levelName = m.intensityType === "incline" ? "Eğim" : "Seviye";
-                const levelUnit = m.intensityType === "incline" ? "%" : "";
-                const distanceName = m.distanceType === "distance" ? "Mesafe" : "Hız";
-                const distanceUnit = m.distanceType === "distance" ? "km" : "km/sa";
-                return [
-                    `Süre: ${m.duration} dk`,
-                    `${levelName}: ${m.levelIncline}${levelUnit}`,
-                    `${distanceName}: ${m.speedDistance} ${distanceUnit}`
-                ].join(detailed ? "<br>" : " | ");
-            }
-            if (!Array.isArray(record.sets)) return "Kayıt detayı bulunamadı";
-            return record.sets.map((s, i) =>
-                `${detailed ? `#${i + 1}: ` : ""}${s.weight > 0 ? s.weight + "kg x " : ""}${s.reps}${detailed ? " tekrar" : "t"}`
-            ).join(detailed ? "<br>" : ", ");
-        }
-
-        // WORKOUT & SETS LOGIC
-        function renderProgramList() {
-            const uData = getUserData(currentUser);
-            const container = document.getElementById("programListContainer");
-            container.innerHTML = "";
-
-            if (uData.programs.length === 0) {
-                container.innerHTML = '<p>Henüz tanımlı antrenman programı yok. "Program Düzenle" menüsünden oluşturabilirsiniz.</p>';
-                return;
-            }
-
-            uData.programs.forEach(p => {
-                const card = document.createElement("div");
-                card.className = "card";
-                card.style.cursor = "pointer";
-                card.innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center;" onclick="openProgramDetail('${p.id}')">
-                        <div>
-                            <h3 style="color:var(--primary);">${p.name}</h3>
-                            <p>${p.exercises.length} Egzersiz</p>
-                        </div>
-                        <button class="btn btn-secondary" style="font-size:12px; padding:6px 12px;">Başla ➔</button>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        function openProgramDetail(progId) {
-            selectedProgramId = progId;
-            const uData = getUserData(currentUser);
-            const prog = uData.programs.find(p => p.id === progId);
-            document.getElementById("workoutDetailTitle").innerText = prog.name;
-            setTodayDates();
-            renderWorkoutExercises();
-            navigateTo("viewWorkoutDetail");
-        }
-
-        function sortHistoryByWorkoutDateDesc(records) {
-            return [...records].sort((a, b) => {
-                if (b.date !== a.date) {
-                    return b.date.localeCompare(a.date);
-                }
-                return String(b.id).localeCompare(String(a.id));
-            });
-        }
-
-        function renderWorkoutExercises() {
-            const uData = getUserData(currentUser);
-            const prog = uData.programs.find(p => p.id === selectedProgramId);
-            const container = document.getElementById("exercisesContainer");
-            container.innerHTML = "";
-            if (!prog) return;
-
-            prog.exercises.forEach((ex, exIdx) => {
-                const card = document.createElement("div");
-                card.className = "card";
-                const exerciseHistory = sortHistoryByWorkoutDateDesc(
-                    uData.history.filter(h => h.exerciseName === ex.name && isRecordForProgram(h, prog, uData))
-                );
-                const sortedHistory = exerciseHistory.slice(0, 5);
-                const isMetric = isMetricExercise(ex);
-                let historyHtml = "";
-                if (sortedHistory.length) {
-                    sortedHistory.forEach(h => {
-                        const recordText = formatHistorySummary(h);
-                        historyHtml += `
-                            <div class="history-row">
-                                <span style="font-size:12px; flex:1;">${h.date}: ${recordText}</span>
-                                <div style="display:flex; gap:4px;">
-                                    <button class="btn btn-secondary" style="font-size:10px; padding:4px 7px;" onclick="openEditHistoryModal('${h.id}')" title="Düzelt">✏️</button>
-                                    <button class="btn btn-danger" style="font-size:10px; padding:4px 7px;" onclick="deleteHistoryEntry('${h.id}')" title="Sil">🗑️</button>
-                                </div>
-                            </div>
-                        `;
-                    });
-                } else {
-                    historyHtml = "<span>Bu programda bu hareket için geçmiş kayıt bulunamadı.</span>";
-                }
-
-                const safeExName = ex.name.replace(/'/g, "\\'");
-                const lastMetric = exerciseHistory.find(isMetricRecord)?.metrics || {};
-                const inputAreaHtml = isMetric ? `
-                    <div id="metricForm_${exIdx}">
-                        ${makeMetricFieldsMarkup(ex.name, lastMetric)}
-                    </div>
-                    <button class="btn" style="width:100%; margin-top:12px; font-size:13px;"
-                        onclick="saveExerciseMetrics(${exIdx})">Ölçümleri Kaydet</button>
-                ` : `
-                    <table class="set-table" id="setTable_${exIdx}">
-                        <thead><tr>
-                            <th>Set</th>
-                            ${ex.weighted ? '<th>Ağırlık (kg)</th>' : ''}
-                            <th>Tekrar</th>
-                            <th>İşlem</th>
-                        </tr></thead>
-                        <tbody id="setTbody_${exIdx}"></tbody>
-                    </table>
-                    <div style="display:flex; gap:8px; margin-top:8px;">
-                        <button class="btn btn-secondary" style="flex:1; font-size:12px; padding:8px;"
-                            onclick="addSetRow(${exIdx}, '${safeExName}', ${ex.weighted === true})">+ Set Ekle</button>
-                        <button class="btn" style="flex:1; font-size:12px; padding:8px;"
-                            onclick="saveExerciseSets(${exIdx}, '${safeExName}', ${ex.weighted === true})">Seti Kaydet</button>
-                    </div>
-                `;
-
-                card.innerHTML = `
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-                        <h3 style="font-size:16px; color:var(--primary); margin:0;">${ex.name}</h3>
-                        <button type="button" class="btn-info-q" onclick="openExerciseImageModal('${safeExName}')"
-                            title="Hareket Nasıl Yapılır?">?</button>
-                    </div>
-                    ${inputAreaHtml}
-                    <div class="last-record-badge">
-                        <strong style="display:block; margin-bottom:4px; color:var(--secondary);">Son Kaydedilen Kayıtlar (${prog.name} - Son 5):</strong>
-                        ${historyHtml}
-                    </div>
-                `;
-                container.appendChild(card);
-                if (!isMetric) addSetRow(exIdx, ex.name, ex.weighted === true);
-            });
-        }
-
-        // GEÇMİŞ KAYIT DÜZENLEME
-        let editingHistoryId = null;
-        let editingHistoryWeighted = true;
-        let editingHistoryMode = "sets";
-
-        function openEditHistoryModal(historyId) {
-            editingHistoryId = historyId;
-            const uData = getUserData(currentUser);
-            const entry = uData.history.find(h => h.id === historyId);
-            if (!entry) return;
-
-            const prog = uData.programs.find(p => p.id === selectedProgramId);
-            const exDef = prog ? prog.exercises.find(e => e.name === entry.exerciseName) : null;
-            editingHistoryMode = isMetricRecord(entry) ? "metrics" : "sets";
-            editingHistoryWeighted = (Array.isArray(entry.sets) && entry.sets.some(s => Number(s.weight) > 0)) ||
-                (!!exDef && !isMetricExercise(exDef) && exDef.weighted === true);
-
-            document.getElementById("editHistoryMeta").innerText = `${prog ? prog.name + " • " : ""}${entry.exerciseName}`;
-            const dateInput = document.getElementById("editHistoryDateInput");
-            dateInput.value = entry.date;
-            dateInput.max = getTodayStr();
-
-            const container = document.getElementById("editHistorySetsContainer");
-            container.innerHTML = "";
-            const addSetBtn = document.getElementById("editHistoryAddSetButton");
-            if (editingHistoryMode === "metrics") {
-                addSetBtn.style.display = "none";
-                container.innerHTML = makeMetricFieldsMarkup(entry.exerciseName, entry.metrics);
-            } else {
-                addSetBtn.style.display = "flex";
-                (entry.sets || []).forEach((s, index) => {
-                    appendEditHistoryRow(index + 1, s.weight, s.reps);
-                });
-            }
-            openModal("modalEditHistory");
-        }
-
-        function appendEditHistoryRow(setNum, weightVal = "", repsVal = "") {
-            const container = document.getElementById("editHistorySetsContainer");
-            const row = document.createElement("div");
-            row.style.cssText = "display:flex; gap:8px; align-items:center;";
-            row.innerHTML = `
-                <span class="edit-set-num" style="font-size:13px; width:46px; font-weight:700;">Set #${setNum}</span>
-                ${editingHistoryWeighted ? `<input type="text" class="edit-set-weight" value="${weightVal}" placeholder="kg" oninput="sanitizeDecimalInput(this)" style="flex:1;">` : ''}
-                <input type="number" class="edit-set-reps" value="${repsVal}" placeholder="tekrar" style="flex:1;">
-                <button class="btn btn-danger btn-icon" style="width:26px; height:26px; font-size:11px;" onclick="removeEditHistoryRow(this)">✕</button>
-            `;
-            container.appendChild(row);
-        }
-
-        function addRowToEditHistory() {
-            const container = document.getElementById("editHistorySetsContainer");
-            const count = container.children.length;
-            let lastW = "";
-            let lastR = "";
-            if (count > 0) {
-                const lastRow = container.children[count - 1];
-                const wEl = lastRow.querySelector(".edit-set-weight");
-                const rEl = lastRow.querySelector(".edit-set-reps");
-                if (wEl) lastW = wEl.value;
-                if (rEl) lastR = rEl.value;
-            }
-            appendEditHistoryRow(count + 1, lastW, lastR);
-        }
-
-        function removeEditHistoryRow(btn) {
-            btn.closest("div").remove();
-            const rows = document.querySelectorAll("#editHistorySetsContainer > div");
-            rows.forEach((r, idx) => {
-                r.querySelector(".edit-set-num").innerText = `Set #${idx + 1}`;
-            });
-        }
-
-        async function saveEditedHistory() {
-            const uData = getUserData(currentUser);
-            const entry = uData.history.find(h => h.id === editingHistoryId);
-            if (!entry) return;
-
-            const prog = uData.programs.find(p => p.id === selectedProgramId);
-            const newDate = document.getElementById("editHistoryDateInput").value;
-            const today = getTodayStr();
-            if (!newDate) return showToast("Lütfen geçerli bir tarih seçin!", "warning");
-            if (newDate > today) return showToast("Hata: Gelecek bir tarih girilemez!", "error");
-
-            const duplicateDate = uData.history.some(h =>
-                h.id !== editingHistoryId &&
-                h.exerciseName === entry.exerciseName &&
-                h.date === newDate &&
-                (prog ? isRecordForProgram(h, prog, uData) : true)
-            );
-            if (duplicateDate) {
-                return showToast("Hata: Bu programda bu tarihte bu hareket için zaten başka bir kayıt mevcut!", "error");
-            }
-
-            const container = document.getElementById("editHistorySetsContainer");
-            if (editingHistoryMode === "metrics") {
-                const values = getMetricFormValues(container);
-                if (!values) return;
-                entry.metrics = values;
-                entry.trackingType = "metrics";
-                entry.sets = [];
-            } else {
-                const rows = container.querySelectorAll(":scope > div");
-                if (!rows.length) return showToast("En az 1 set olmalıdır!", "warning");
-                const newSets = [];
-                for (const row of rows) {
-                    const weightInput = row.querySelector(".edit-set-weight");
-                    const repsInput = row.querySelector(".edit-set-reps");
-                    const weight = editingHistoryWeighted ? Number(weightInput?.value || 0) : 0;
-                    const reps = Number(repsInput?.value || 0);
-                    if (!Number.isFinite(reps) || reps <= 0 ||
-                        (editingHistoryWeighted && (!Number.isFinite(weight) || weight <= 0))) {
-                        return showToast("Hata: Ağırlık ve tekrar değerleri 0 veya negatif olamaz!", "error");
-                    }
-                    newSets.push({ weight, reps });
-                }
-                entry.sets = newSets;
-            }
-
-            entry.date = newDate;
-            if (prog) {
-                entry.programId = prog.id;
-                entry.programName = prog.name;
-            }
-            entry.userName = currentUser;
-            saveUserData(currentUser, uData);
-            closeModal("modalEditHistory");
-            renderWorkoutExercises();
-            showToast("Geçmiş antrenman kaydı güncellendi!", "info");
-            await syncToCloud(false);
-        }
-
-        function addSetRow(exIdx, exName, isWeighted) {
-            const tbody = document.getElementById(`setTbody_${exIdx}`);
-            const rowCount = tbody.children.length;
-            const uData = getUserData(currentUser);
-            const prog = uData.programs.find(p => p.id === selectedProgramId);
-
-            let defWeight = "";
-            let defReps = "";
-
-            if (rowCount === 0 && prog) {
-                const sortedHistory = sortHistoryByWorkoutDateDesc(
-                    uData.history.filter(h => h.exerciseName === exName && isRecordForProgram(h, prog, uData))
-                );
-                if (sortedHistory.length > 0 && sortedHistory[0].sets && sortedHistory[0].sets[0]) {
-                    defWeight = sortedHistory[0].sets[0].weight || "";
-                    defReps = sortedHistory[0].sets[0].reps || "";
-                }
-            } else if (rowCount > 0) {
-                const lastRow = tbody.children[rowCount - 1];
-                const wInput = lastRow.querySelector('.input-weight');
-                const rInput = lastRow.querySelector('.input-reps');
-                if (wInput) defWeight = wInput.value;
-                if (rInput) defReps = rInput.value;
-            }
-
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td><strong>#${rowCount + 1}</strong></td>
-                ${isWeighted ? `<td><input type="text" class="input-weight" value="${defWeight}" placeholder="kg" oninput="sanitizeDecimalInput(this)"></td>` : ''}
-                <td><input type="number" class="input-reps" value="${defReps}" placeholder="tekrar"></td>
-                <td><button class="btn btn-danger btn-icon" style="width:24px; height:24px; font-size:10px; margin:0 auto;" onclick="this.closest('tr').remove()">✕</button></td>
-            `;
-            tbody.appendChild(tr);
-        }
-
-        async function saveExerciseSets(exIdx, exName, isWeighted) {
-            const workoutDate = document.getElementById("workoutDateInput").value;
-            const today = getTodayStr();
-            if (!workoutDate) return showToast("Antrenman tarihi seçiniz!", "warning");
-            if (workoutDate > today) return showToast("Hata: Güncel tarihin ilerisinde bir tarih seçilemez!", "error");
-
-            const uData = getUserData(currentUser);
-            const prog = uData.programs.find(p => p.id === selectedProgramId);
-            if (!prog) return;
-
-            const alreadyRecordedToday = uData.history.some(
-                h => h.exerciseName === exName && h.date === workoutDate && isRecordForProgram(h, prog, uData)
-            );
-            if (alreadyRecordedToday) {
-                return showToast(`Hata: ${workoutDate} tarihinde "${prog.name}" programında "${exName}" hareketi için zaten kayıt var!`, "error");
-            }
-
-            const tbody = document.getElementById(`setTbody_${exIdx}`);
-            const rows = tbody.querySelectorAll("tr");
-            const sets = [];
-
-            for (let row of rows) {
-                const repsInput = row.querySelector('.input-reps');
-                const weightInput = row.querySelector('.input-weight');
-
-                const reps = parseFloat(repsInput ? repsInput.value : 0);
-                const weight = isWeighted ? parseFloat(weightInput ? weightInput.value : 0) : 0;
-
-                if (!reps || reps <= 0 || (isWeighted && (!weight || weight <= 0))) {
-                    return showToast("Hata: Ağırlık ve tekrar değerleri 0 veya negatif olamaz!", "error");
-                }
-
-                sets.push({ weight, reps });
-            }
-
-            if (sets.length === 0) return showToast("En az 1 set girmelisiniz!", "warning");
-
-            uData.history.push({
-                id: "h_" + Date.now(),
-                userName: currentUser,
-                programId: prog.id,
-                programName: prog.name,
-                date: workoutDate,
-                exerciseName: exName,
-                sets: sets
-            });
-            saveUserData(currentUser, uData);
-
-            showToast(`${exName} (${prog.name}) setleri kaydedildi!`, "info");
-            renderWorkoutExercises();
-
-            await syncToCloud(false);
-        }
-
-        async function saveExerciseMetrics(exIdx) {
-            const workoutDate = document.getElementById("workoutDateInput").value;
-            const today = getTodayStr();
-            if (!workoutDate) return showToast("Antrenman tarihi seçiniz!", "warning");
-            if (workoutDate > today) return showToast("Hata: Gelecek bir antrenman tarihi seçilemez!", "error");
-
-            const uData = getUserData(currentUser);
-            const prog = uData.programs.find(p => p.id === selectedProgramId);
-            if (!prog) return;
-            const exercise = prog.exercises[exIdx];
-            if (!exercise || !isMetricExercise(exercise)) return;
-            if (uData.history.some(h => h.exerciseName === exercise.name && h.date === workoutDate && isRecordForProgram(h, prog, uData))) {
-                return showToast("Bu hareket için seçilen tarihte zaten bir antrenman kaydı var.", "error");
-            }
-            const container = document.getElementById(`metricForm_${exIdx}`);
-            const metrics = getMetricFormValues(container);
-            if (!metrics) return;
-            uData.history.push({
-                id: "h_" + Date.now(),
-                userName: currentUser,
-                programId: prog.id,
-                programName: prog.name,
-                date: workoutDate,
-                exerciseName: exercise.name,
-                trackingType: "metrics",
-                metrics,
-                sets: []
-            });
-            saveUserData(currentUser, uData);
-            showToast(`${exercise.name} ölçümleri kaydedildi!`, "info");
-            renderWorkoutExercises();
-            await syncToCloud(false);
-        }
-
-        async function deleteHistoryEntry(id) {
-            if (!confirm("Bu set kaydını silmek istediğinize emin misiniz?")) return;
-            const uData = getUserData(currentUser);
-            uData.history = uData.history.filter(h => h.id !== id);
-            saveUserData(currentUser, uData);
-            renderWorkoutExercises();
-            showToast("Kayıt silindi", "info");
-            await syncToCloud(false);
-        }
-
-        // PROGRAM EDIT & EXERCISE MANAGEMENT
-        function openEditProgramListModal() {
-            const uData = getUserData(currentUser);
-            const container = document.getElementById("editProgramListContainer");
-            container.innerHTML = "";
-
-            if (uData.programs.length === 0) {
-                container.innerHTML = '<p>Henüz program yok. Sağ üstteki "+ Yeni Program" butonunu kullanabilirsiniz.</p>';
-            }
-
-            uData.programs.forEach((p, pIdx) => {
-                const card = document.createElement("div");
-                card.className = "card";
-                
-                let exListHtml = p.exercises.map((e, eIdx) => `
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.04);">
-                        <span style="font-size:13px;">• ${e.name} <small style="color:var(--text-muted);">(${isMetricExercise(e) ? 'Süre / Seviye / Hız-Mesafe' : (e.weighted ? 'Ağırlıklı' : 'Vücut Ağırlığı')})</small></span>
-                        <div style="display:flex; gap:6px;">
-                            <button class="btn btn-secondary btn-icon" style="width:24px; height:24px; font-size:11px;" onclick="openEditExerciseModalForProg('${p.id}', ${eIdx})" title="Hareketi Düzenle">✏️</button>
-                            <button class="btn btn-danger btn-icon" style="width:24px; height:24px; font-size:11px;" onclick="removeExerciseFromProgramEdit(${pIdx}, ${eIdx})" title="Hareketi Sil">✕</button>
-                        </div>
-                    </div>
-                `).join("");
-
-                card.innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <h3 style="color:var(--primary); font-size:15px;">${p.name}</h3>
-                        <button class="btn btn-danger btn-icon" style="width:28px; height:28px; font-size:12px;" onclick="deleteProgram('${p.id}')">🗑️</button>
-                    </div>
-                    ${exListHtml}
-                    <button class="btn btn-secondary" style="font-size:11px; padding:8px; margin-top:8px; width:100%;" onclick="openAddExerciseModalForProg('${p.id}')">+ Hareket Ekle</button>
-                `;
-                container.appendChild(card);
-            });
-            openModal("modalEditProgramList");
-        }
-
-        function removeExerciseFromProgramEdit(pIdx, eIdx) {
-            const uData = getUserData(currentUser);
-            uData.programs[pIdx].exercises.splice(eIdx, 1);
-            saveUserData(currentUser, uData);
-            openEditProgramListModal();
-            renderProgramList();
-            showToast("Egzersiz çıkarıldı", "info");
-        }
-
-        function findCategoryForExercise(exName) {
-            const target = normalizeExerciseText(exName);
-            for (const [cat, list] of Object.entries(EXERCISE_DATABASE)) {
-                if (list.some(name => normalizeExerciseText(name) === target)) return cat;
-            }
-            return "Hepsi";
-        }
-
-        function populateCategorySelect(selected = "Hepsi") {
-            const catSelect = document.getElementById("categorySelect");
-            catSelect.innerHTML = '<option value="Hepsi">Hepsi (Tüm Kas Grupları)</option>';
-            Object.keys(EXERCISE_DATABASE).forEach(category => {
-                const opt = document.createElement("option");
-                opt.value = category;
-                opt.textContent = category;
-                catSelect.appendChild(opt);
-            });
-            catSelect.value = selected;
-        }
-
-        function updateExerciseInputMode() {
-            const name = selectedAddExerciseName;
-            const category = name ? findCategoryForExercise(name) : document.getElementById("categorySelect").value;
-            const metrics = isMetricCategory(category);
-            document.getElementById("weightedExerciseOption").style.display = metrics ? "none" : "block";
-            document.getElementById("metricExerciseHint").style.display = metrics ? "block" : "none";
-        }
-
-        function openAddExerciseModalForProg(progId) {
-            selectedProgramId = progId;
-            editingExerciseIndex = null;
-            selectedAddExerciseName = "";
-
-            document.getElementById("exerciseModalTitle").innerText = "Programa Egzersiz Ekle";
-            document.getElementById("exerciseModalSaveBtn").innerText = "Ekle";
-            document.getElementById("selectedExerciseBadge").style.display = "none";
-            document.getElementById("exerciseSearchInput").value = "";
-            document.getElementById("isWeightedCheckbox").checked = true;
-            populateCategorySelect("Hepsi");
-            onCategoryChange();
-            openModal("modalAddExercise");
-        }
-
-        function openEditExerciseModalForProg(progId, exIdx) {
-            selectedProgramId = progId;
-            editingExerciseIndex = exIdx;
-
-            const uData = getUserData(currentUser);
-            const prog = uData.programs.find(p => p.id === progId);
-            const currentEx = prog.exercises[exIdx];
-
-            document.getElementById("exerciseModalTitle").innerText = "Programdaki Hareketi Düzenle";
-            document.getElementById("exerciseModalSaveBtn").innerText = "Güncelle";
-
-            const matchedCat = currentEx.category || findCategoryForExercise(currentEx.name);
-            populateCategorySelect(Object.hasOwn(EXERCISE_DATABASE, matchedCat) ? matchedCat : "Hepsi");
-            document.getElementById("exerciseSearchInput").value = currentEx.name;
-            selectedAddExerciseName = currentEx.name;
-            document.getElementById("selectedExerciseName").innerText = currentEx.name;
-            document.getElementById("selectedExerciseBadge").style.display = "block";
-            document.getElementById("exerciseSearchResults").style.display = "none";
-            document.getElementById("isWeightedCheckbox").checked = currentEx.weighted !== false;
-            updateExerciseInputMode();
-
-            openModal("modalAddExercise");
-        }
-
-        function openCreateProgramModal() {
-            document.getElementById("newProgramName").value = "";
-            openModal("modalCreateProgram");
-        }
-
-        function saveNewProgram() {
-            const name = document.getElementById("newProgramName").value.trim();
-            if (!name) return showToast("Program adı giriniz!", "warning");
-
-            const uData = getUserData(currentUser);
-            uData.programs.push({ id: "p_" + Date.now(), name: name, exercises: [] });
-            saveUserData(currentUser, uData);
-
-            closeModal("modalCreateProgram");
-            openEditProgramListModal();
-            renderProgramList();
-            showToast("Program oluşturuldu!", "info");
-        }
-
-        function deleteProgram(progId) {
-            if (!confirm("Bu antrenman programını tamamen silmek istediğinizden emin misiniz?")) return;
-            const uData = getUserData(currentUser);
-            uData.programs = uData.programs.filter(p => p.id !== progId);
-            saveUserData(currentUser, uData);
-            openEditProgramListModal();
-            renderProgramList();
-        }
-
-        function onCategoryChange() {
-            const category = document.getElementById("categorySelect").value;
-            const isInCategory = category === "Hepsi" || getCategoryExerciseList(category)
-                .some(name => normalizeExerciseText(name) === normalizeExerciseText(selectedAddExerciseName));
-            if (selectedAddExerciseName && !isInCategory) {
-                selectedAddExerciseName = "";
-                document.getElementById("selectedExerciseBadge").style.display = "none";
-            }
-            updateExerciseInputMode();
-            filterExercises();
-        }
-
-        function showExerciseDropdown() {
-            filterExercises();
-        }
-
-        function filterExercises() {
-            const query = normalizeExerciseText(document.getElementById("exerciseSearchInput").value);
-            const category = document.getElementById("categorySelect").value;
-            const resultsDiv = document.getElementById("exerciseSearchResults");
-            const filtered = getCategoryExerciseList(category).filter(name => normalizeExerciseText(name).includes(query));
-            if (selectedAddExerciseName && normalizeExerciseText(selectedAddExerciseName) !== query) {
-                selectedAddExerciseName = "";
-                document.getElementById("selectedExerciseBadge").style.display = "none";
-                updateExerciseInputMode();
-            }
-            resultsDiv.replaceChildren();
-            resultsDiv.style.display = "block";
-            if (!filtered.length) {
-                const empty = document.createElement("div");
-                empty.className = "search-item";
-                empty.style.color = "var(--text-muted)";
-                empty.textContent = "Bu filtreye uygun hareket bulunamadı.";
-                resultsDiv.appendChild(empty);
-                return;
-            }
-            filtered.forEach(name => {
-                const item = document.createElement("div");
-                item.className = "search-item";
-                item.textContent = name;
-                item.onclick = () => selectExercise(name);
-                resultsDiv.appendChild(item);
-            });
-        }
-
-        function selectExercise(exName) {
-            selectedAddExerciseName = exName;
-            document.getElementById("exerciseSearchInput").value = exName;
-            document.getElementById("selectedExerciseName").innerText = exName;
-            document.getElementById("selectedExerciseBadge").style.display = "block";
-            document.getElementById("exerciseSearchResults").style.display = "none";
-            updateExerciseInputMode();
-        }
-
-        function confirmExerciseAction() {
-            if (!selectedAddExerciseName) return showToast("Lütfen bir hareket seçin!", "warning");
-            const category = findCategoryForExercise(selectedAddExerciseName);
-            const fallbackCategory = document.getElementById("categorySelect").value;
-            const exerciseCategory = category !== "Hepsi" ? category : (fallbackCategory === "Hepsi" ? "" : fallbackCategory);
-            const metricMode = isMetricCategory(exerciseCategory);
-            const isWeighted = !metricMode && document.getElementById("isWeightedCheckbox").checked;
-
-            const uData = getUserData(currentUser);
-            const prog = uData.programs.find(p => p.id === selectedProgramId);
-            if (!prog) return;
-
-            const duplicate = prog.exercises.some((ex, idx) => {
-                if (editingExerciseIndex !== null && idx === editingExerciseIndex) return false;
-                return normalizeExerciseText(ex.name) === normalizeExerciseText(selectedAddExerciseName);
-            });
-            if (duplicate) {
-                return showToast(`Hata: "${selectedAddExerciseName}" bu programda zaten ekli! Aynı hareket 2 kez eklenemez.`, "error");
-            }
-
-            const exerciseDef = {
-                name: selectedAddExerciseName,
-                weighted: isWeighted,
-                category: exerciseCategory,
-                trackingType: metricMode ? "metrics" : "sets"
-            };
-            if (editingExerciseIndex !== null) {
-                prog.exercises[editingExerciseIndex] = exerciseDef;
-                showToast("Hareket güncellendi!", "info");
-            } else {
-                prog.exercises.push(exerciseDef);
-                showToast("Hareket eklendi!", "info");
-            }
-            saveUserData(currentUser, uData);
-            closeModal("modalAddExercise");
-            openEditProgramListModal();
-            renderProgramList();
-        }
-
-        // HEALTH MODULE
-        function onHealthDateChange(input) {
-            const today = getTodayStr();
-            if (input.value > today) {
-                showToast("Hata: Güncel tarihin ilerisinde bir ölçüm tarihi seçilemez!", "error");
-                input.value = today;
-            }
-            loadHealthFormForDate(input.value);
-        }
-
-        function loadHealthFormForDate(dateStr) {
-            if (!currentUser || !dateStr) return;
-            const uData = getUserData(currentUser);
-            const existing = uData.health.find(h => h.date === dateStr);
-            const badge = document.getElementById("healthExistingBadge");
-
-            if (existing) {
-                badge.style.display = "inline";
-                HEALTH_FIELDS.forEach(f => {
-                    document.getElementById(`h_${f}`).value = existing[f] !== undefined && existing[f] !== null ? existing[f] : "";
-                });
-                document.getElementById("h_notes").value = existing.notes || "";
-            } else {
-                badge.style.display = "none";
-                HEALTH_FIELDS.forEach(f => {
-                    document.getElementById(`h_${f}`).value = "";
-                });
-                document.getElementById("h_notes").value = "";
-            }
-        }
-
-        async function saveHealthData() {
-            const date = document.getElementById("healthDateInput").value;
-            const today = getTodayStr();
-            if (!date) return showToast("Tarih seçiniz!", "warning");
-            if (date > today) return showToast("Hata: Güncel tarihin ilerisinde bir tarih seçilemez!", "error");
-
-            const uData = getUserData(currentUser);
-            const existingIndex = uData.health.findIndex(h => h.date === date);
-
-            const entry = {
-                id: existingIndex !== -1 ? uData.health[existingIndex].id : "h_" + Date.now(),
-                userName: currentUser,
-                date: date,
-                notes: document.getElementById("h_notes").value.trim()
-            };
-
-            let hasValue = false;
-
-            for (let f of HEALTH_FIELDS) {
-                const val = document.getElementById(`h_${f}`).value.trim();
-                if (val !== "") {
-                    const num = parseFloat(val);
-                    if (isNaN(num) || num <= 0) return showToast("Sıfır veya negatif değer girilemez!", "error");
-                    entry[f] = num;
-                    hasValue = true;
-                }
-            }
-
-            if (entry.notes !== "") hasValue = true;
-
-            if (!hasValue) return showToast("En az bir ölçüm alanı doldurunuz!", "warning");
-
-            if (existingIndex !== -1) {
-                const confirmed = confirm("Önceki Kayıtlarda Değişiklik Yaptınız, Değişiklikleri Kaydetmek İstediğinize Emin misiniz?");
-                if (!confirmed) return;
-                uData.health[existingIndex] = entry;
-            } else {
-                uData.health.push(entry);
-            }
-
-            saveUserData(currentUser, uData);
-            loadHealthFormForDate(date);
-            showToast(existingIndex !== -1 ? "Önceki ölçüm kaydı güncellendi!" : "Ölçüm kaydedildi!", "info");
-
-            await syncToCloud(false);
-        }
-
-        function openHealthHistoryModal() {
-            const uData = getUserData(currentUser);
-            const list = document.getElementById("healthHistoryList");
-            list.innerHTML = "";
-
-            const sorted = sortHistoryByWorkoutDateDesc(uData.health);
-            if (sorted.length === 0) list.innerHTML = "<p>Geçmiş kayıt bulunamadı.</p>";
-
-            sorted.forEach(h => {
-                const card = document.createElement("div");
-                card.className = "card";
-                card.innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <strong style="color:var(--primary);">${h.date}</strong>
-                        <div style="display:flex; gap:6px;">
-                            <button class="btn btn-secondary" style="font-size:10px; padding:4px 8px;" onclick="loadHealthEntryToForm('${h.date}')">Düzenle</button>
-                            <button class="btn btn-danger" style="font-size:10px; padding:4px 8px;" onclick="deleteHealthEntry('${h.id}')">Sil</button>
-                        </div>
-                    </div>
-                    <div style="font-size:12px; display:grid; grid-template-columns:1fr 1fr; gap:6px; color:var(--text-main);">
-                        <span>1. Kilo: <strong>${h.weight ? h.weight + ' kg' : '-'}</strong></span>
-                        <span>2. Yağ Oranı: <strong>${h.fat ? '%' + h.fat : '-'}</strong></span>
-                        <span>3. Bel: <strong>${h.waist ? h.waist + ' cm' : '-'}</strong></span>
-                        <span>4. Kalça: <strong>${h.hip ? h.hip + ' cm' : '-'}</strong></span>
-                        <span>5. Omuz: <strong>${h.shoulder ? h.shoulder + ' cm' : '-'}</strong></span>
-                        <span>6. Kol: <strong>${h.arm ? h.arm + ' cm' : '-'}</strong></span>
-                        <span>7. Üst Bacak: <strong>${h.thigh ? h.thigh + ' cm' : '-'}</strong></span>
-                        <span>8. Boyun: <strong>${h.neck ? h.neck + ' cm' : '-'}</strong></span>
-                    </div>
-                    <div style="font-size:12px; color:var(--text-muted); margin-top:6px; border-top:1px dashed rgba(255,255,255,0.08); padding-top:4px;">
-                        9. Notlar: <span style="color:var(--text-main);">${h.notes ? h.notes : '-'}</span>
-                    </div>
-                `;
-                list.appendChild(card);
-            });
-            openModal("modalHealthHistory");
-        }
-
-        function loadHealthEntryToForm(dateStr) {
-            closeModal("modalHealthHistory");
-            const dateInput = document.getElementById("healthDateInput");
-            dateInput.value = dateStr;
-            loadHealthFormForDate(dateStr);
-            showToast(`${dateStr} tarihli kayıt düzenleme için form alanlarına yüklendi.`, "info");
-        }
-
-        async function deleteHealthEntry(id) {
-            if (!confirm("Bu ölçüm kaydını silmek istediğinizden emin misiniz?")) return;
-            const uData = getUserData(currentUser);
-            uData.health = uData.health.filter(h => h.id !== id);
-            saveUserData(currentUser, uData);
-            openHealthHistoryModal();
-            loadHealthFormForDate(document.getElementById("healthDateInput").value);
-            showToast("Kayıt silindi", "info");
-            await syncToCloud(false);
-        }
-
-        // SAĞLIK GELİŞİM GRAFİKLERİ (HAFTALIK / AYLIK / YILLIK)
-        function parseLocalDate(dateStr) {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            return new Date(y, m - 1, d);
-        }
-
-        function formatShortTRDate(dateObj) {
-            const d = String(dateObj.getDate()).padStart(2, '0');
-            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-            return `${d}.${m}`;
-        }
-
-        function renderHealthChart() {
-            const metric = document.getElementById("chartMetricSelect").value;
-            const period = document.getElementById("chartPeriodSelect").value;
-            const meta = HEALTH_LABELS[metric];
-
-            const uData = getUserData(currentUser);
-            const validRecords = uData.health
-                .filter(h => h[metric] !== undefined && h[metric] !== null && !isNaN(parseFloat(h[metric])))
-                .map(h => ({ date: h.date, dateObj: parseLocalDate(h.date), val: parseFloat(h[metric]) }))
-                .sort((a, b) => a.date.localeCompare(b.date));
-
-            const now = new Date();
-            now.setHours(23, 59, 59, 999);
-
-            let points = [];
-            let periodLabel = "";
-
-            if (period === "weekly") {
-                periodLabel = "Haftalık Gelişim (Son 7 Gün - Gün Gün)";
-                const start = new Date(now);
-                start.setDate(start.getDate() - 6);
-                start.setHours(0, 0, 0, 0);
-
-                for (let i = 0; i < 7; i++) {
-                    const day = new Date(start);
-                    day.setDate(start.getDate() + i);
-                    const y = day.getFullYear();
-                    const m = String(day.getMonth() + 1).padStart(2, '0');
-                    const d = String(day.getDate()).padStart(2, '0');
-                    const iso = `${y}-${m}-${d}`;
-
-                    const found = validRecords.find(r => r.date === iso);
-                    if (found) {
-                        points.push({ label: formatShortTRDate(day), value: found.val });
-                    }
-                }
-            } else if (period === "monthly") {
-                periodLabel = "Aylık Gelişim (Son 4 Hafta - Haftalık Ortalamalar)";
-                for (let w = 3; w >= 0; w--) {
-                    const wEnd = new Date(now);
-                    wEnd.setDate(wEnd.getDate() - (w * 7));
-                    wEnd.setHours(23, 59, 59, 999);
-
-                    const wStart = new Date(wEnd);
-                    wStart.setDate(wStart.getDate() - 6);
-                    wStart.setHours(0, 0, 0, 0);
-
-                    const weekRecs = validRecords.filter(r => r.dateObj >= wStart && r.dateObj <= wEnd);
-                    if (weekRecs.length > 0) {
-                        const avg = weekRecs.reduce((sum, r) => sum + r.val, 0) / weekRecs.length;
-                        points.push({
-                            label: `${formatShortTRDate(wStart)}-${formatShortTRDate(wEnd)}`,
-                            value: Number(avg.toFixed(1))
-                        });
-                    }
-                }
-            } else if (period === "yearly") {
-                periodLabel = "Yıllık Gelişim (Son 12 Ay - Aylık Ortalamalar)";
-                const monthNames = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-                for (let mOffset = 11; mOffset >= 0; mOffset--) {
-                    const target = new Date(now.getFullYear(), now.getMonth() - mOffset, 1);
-                    const tYear = target.getFullYear();
-                    const tMonth = target.getMonth();
-
-                    const monthRecs = validRecords.filter(r => r.dateObj.getFullYear() === tYear && r.dateObj.getMonth() === tMonth);
-                    if (monthRecs.length > 0) {
-                        const avg = monthRecs.reduce((sum, r) => sum + r.val, 0) / monthRecs.length;
-                        points.push({
-                            label: `${monthNames[tMonth]} '${String(tYear).slice(-2)}`,
-                            value: Number(avg.toFixed(1))
-                        });
-                    }
-                }
-            }
-
-            const resultCard = document.getElementById("healthChartResultCard");
-            const container = document.getElementById("healthChartCanvasContainer");
-            document.getElementById("healthChartTitle").innerText = `${meta.name} (${meta.unit})`;
-            document.getElementById("healthChartSubtitle").innerText = periodLabel;
-            resultCard.style.display = "block";
-
-            if (points.length === 0) {
-                container.innerHTML = `<p style="text-align:center; padding:24px 8px;">Seçilen tarih aralığında <strong>${meta.name}</strong> için kayıt bulunamadı.</p>`;
-                return;
-            }
-
-            container.innerHTML = buildSVGLineChart(points, meta.unit);
-        }
-
-        function buildSVGLineChart(points, unit) {
-            const width = Math.max(360, points.length * 64);
-            const height = 230;
-            const padLeft = 42;
-            const padRight = 24;
-            const padTop = 28;
-            const padBottom = 42;
-
-            const vals = points.map(p => p.value);
-            let minVal = Math.min(...vals);
-            let maxVal = Math.max(...vals);
-            if (minVal === maxVal) {
-                minVal = Math.max(0, minVal - 1);
-                maxVal = maxVal + 1;
-            } else {
-                const margin = (maxVal - minVal) * 0.15;
-                minVal = Math.max(0, minVal - margin);
-                maxVal = maxVal + margin;
-            }
-
-            const plotW = width - padLeft - padRight;
-            const plotH = height - padTop - padBottom;
-
-            const coords = points.map((p, idx) => {
-                const x = points.length === 1
-                    ? padLeft + plotW / 2
-                    : padLeft + (idx / (points.length - 1)) * plotW;
-                const y = padTop + plotH - ((p.value - minVal) / (maxVal - minVal)) * plotH;
-                return { x, y, label: p.label, value: p.value };
-            });
-
-            let gridLines = "";
-            for (let g = 0; g <= 3; g++) {
-                const gy = padTop + (g / 3) * plotH;
-                const gVal = (maxVal - (g / 3) * (maxVal - minVal)).toFixed(1);
-                gridLines += `
-                    <line x1="${padLeft}" y1="${gy}" x2="${width - padRight}" y2="${gy}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3" />
-                    <text x="${padLeft - 6}" y="${gy + 4}" fill="#94a3b8" font-size="10" text-anchor="end">${gVal}</text>
-                `;
-            }
-
-            const polylinePoints = coords.map(c => `${c.x},${c.y}`).join(" ");
-            const areaPoints = coords.length > 1
-                ? `${coords[0].x},${padTop + plotH} ${polylinePoints} ${coords[coords.length - 1].x},${padTop + plotH}`
-                : "";
-
-            const dotsAndLabels = coords.map(c => `
-                <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#00ff88" stroke="#0a0f1d" stroke-width="2" />
-                <text x="${c.x}" y="${c.y - 9}" fill="#f1f5f9" font-size="11" font-weight="700" text-anchor="middle">${c.value}${unit}</text>
-                <text x="${c.x}" y="${height - 14}" fill="#94a3b8" font-size="10" text-anchor="middle">${c.label}</text>
-            `).join("");
-
-            return `
-                <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="display:block; margin:0 auto;">
-                    <defs>
-                        <linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#00ff88" stop-opacity="0.28" />
-                            <stop offset="100%" stop-color="#00ff88" stop-opacity="0.0" />
-                        </linearGradient>
-                    </defs>
-                    ${gridLines}
-                    ${areaPoints ? `<polygon points="${areaPoints}" fill="url(#chartAreaGrad)" />` : ''}
-                    ${coords.length > 1 ? `<polyline fill="none" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polylinePoints}" />` : ''}
-                    ${dotsAndLabels}
-                </svg>
-            `;
-        }
-
-        // REPORTS
-        function renderReports() {
-            const uData = getUserData(currentUser);
-            
-            const healthContainer = document.getElementById("healthReportContainer");
-            healthContainer.innerHTML = "";
-            sortHistoryByWorkoutDateDesc(uData.health).forEach(h => {
-                const items = [];
-                if (h.weight) items.push(`Kilo: ${h.weight}kg`);
-                if (h.fat) items.push(`Yağ: %${h.fat}`);
-                if (h.waist) items.push(`Bel: ${h.waist}cm`);
-                if (h.hip) items.push(`Kalça: ${h.hip}cm`);
-                if (h.shoulder) items.push(`Omuz: ${h.shoulder}cm`);
-                if (h.arm) items.push(`Kol: ${h.arm}cm`);
-                if (h.thigh) items.push(`Bacak: ${h.thigh}cm`);
-                if (h.neck) items.push(`Boyun: ${h.neck}cm`);
-
-                healthContainer.innerHTML += `
-                    <div style="padding:8px 0; border-bottom:1px solid var(--border-color); font-size:13px;">
-                        <strong style="color:var(--primary);">${h.date}:</strong> ${items.join(' | ')}
-                        ${h.notes ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Not: ${h.notes}</div>` : ''}
-                    </div>
-                `;
-            });
-
-            const exSelect = document.getElementById("reportExerciseSelect");
-            exSelect.innerHTML = '<option value="">-- Program & Egzersiz Seçin --</option>';
-
-            const seenKeys = new Set();
-            uData.history.forEach(h => {
-                const progObj = uData.programs.find(p => p.id === h.programId || p.name === h.programName);
-                const pId = progObj ? progObj.id : (h.programId || "default");
-                const pName = progObj ? progObj.name : (h.programName || "Genel");
-                const key = `${pId}|||${h.exerciseName}`;
-                if (!seenKeys.has(key)) {
-                    seenKeys.add(key);
-                    exSelect.innerHTML += `<option value="${key}">[${pName}] ${h.exerciseName}</option>`;
-                }
-            });
-        }
-
-        function renderExerciseReport() {
-            const selectedVal = document.getElementById("reportExerciseSelect").value;
-            const container = document.getElementById("exerciseReportContainer");
-            container.innerHTML = "";
-            if (!selectedVal) return;
-
-            const [targetProgId, targetExName] = selectedVal.split("|||");
-            const uData = getUserData(currentUser);
-            const prog = uData.programs.find(p => p.id === targetProgId);
-            const filtered = sortHistoryByWorkoutDateDesc(
-                uData.history.filter(h => {
-                    if (h.exerciseName !== targetExName) return false;
-                    if (prog) return isRecordForProgram(h, prog, uData);
-                    return (h.programId || "default") === targetProgId;
-                })
-            );
-            filtered.forEach(h => {
-                const recordText = formatHistorySummary(h, true);
-                container.innerHTML += `
-                    <div style="padding:8px 0; border-bottom:1px solid var(--border-color); font-size:13px;">
-                        <strong style="color:var(--primary);">${h.date}</strong><br>
-                        ${recordText}
-                    </div>
-                `;
-            });
-        }
-    </script>
+      }
+
+      document.getElementById("setMsg").textContent = "Set kaydedildi ve performans güncellendi.";
+      renderAll();
+      await saveUserV2();
+    });
+
+    document.getElementById("addExBtn").addEventListener("click", async () => {
+      const name = document.getElementById("newExName").value.trim();
+      const mode = document.getElementById("newExMode").value;
+      if (!name) return;
+      const prog = state.programs.find((p) => p.id === state.selectedProgramId) || state.programs[0];
+      const key = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${Date.now().toString().slice(-4)}`;
+      prog.exercises.push({ exerciseKey: key, name, mode, order: prog.exercises.length + 1 });
+      document.getElementById("newExName").value = "";
+      renderAll();
+      await saveUserV2();
+    });
+
+    document.getElementById("tabWorkout").addEventListener("click", () => {
+      document.getElementById("tabWorkout").classList.add("active");
+      document.getElementById("tabReport").classList.remove("active");
+      document.getElementById("workoutView").classList.remove("hidden");
+      document.getElementById("reportView").classList.add("hidden");
+    });
+
+    document.getElementById("tabReport").addEventListener("click", () => {
+      document.getElementById("tabReport").classList.add("active");
+      document.getElementById("tabWorkout").classList.remove("active");
+      document.getElementById("reportView").classList.remove("hidden");
+      document.getElementById("workoutView").classList.add("hidden");
+      renderHistoryChart();
+    });
+
+    document.getElementById("reportExSelect").addEventListener("change", renderHistoryChart);
+    document.getElementById("reportRange").addEventListener("change", renderHistoryChart);
+    document.getElementById("downloadChartBtn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = `egzersiz-gecmisi-${document.getElementById("reportExSelect").value}.png`;
+      a.href = document.getElementById("historyChart").toDataURL("image/png");
+      a.click();
+    });
+
+    // --- AUTH DİNLEYİCİ ---
+    onAuthStateChanged(auth, async (user) => {
+      if (!user || !user.emailVerified) {
+        currentUid = null;
+        document.getElementById("authSection").classList.remove("hidden");
+        document.getElementById("appSection").classList.add("hidden");
+        document.getElementById("profileBar").classList.add("hidden");
+        return;
+      }
+
+      currentUid = user.uid;
+      const snap = await getDoc(doc(db, COLLECTION_V2, user.uid));
+      if (snap.exists()) {
+        const d = snap.data();
+        state.username = d.username || "";
+        state.email = d.email || user.email;
+        state.age = d.age || 30;
+        if (Array.isArray(d.programs) && d.programs.length) state.programs = d.programs;
+        if (Array.isArray(d.history)) state.history = d.history;
+      }
+
+      document.getElementById("profileName").textContent = state.username;
+      document.getElementById("profileEmail").textContent = state.email;
+      document.getElementById("profileBar").classList.remove("hidden");
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+      renderAll();
+    });
+  </script>
 </body>
 </html>
