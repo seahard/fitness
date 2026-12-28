@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fitness V2 — İzole Çok Kullanıcılı Panel</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    input, select, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #0f172a; border: none; }
+    button.ghost { background: transparent; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .tone-neutral { background: #334155; color: #e2e8f0; }
+    .tone-success { background: rgba(34,197,94,.18); color: #86efac; border-color: rgba(34,197,94,.4); }
+    .tone-warn { background: rgba(234,179,8,.18); color: #fde047; border-color: rgba(234,179,8,.4); }
+    .tone-danger { background: rgba(239,68,68,.18); color: #fca5a5; border-color: rgba(239,68,68,.4); }
+    .err { color: #fca5a5; font-size: 13px; margin-top: 6px; }
+    .ok { color: #86efac; font-size: 13px; margin-top: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .ex-row {
+      display: grid;
+      grid-template-columns: 64px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: var(--panel-2);
+    }
+    .order-btn {
+      width: 56px;
+      text-align: center;
+      font-weight: 800;
+      background: #172554;
+      border-color: #3b82f6;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab.active { background: var(--accent); color: #0f172a; border: none; }
+    .hidden { display: none !important; }
+    canvas { width: 100%; max-width: 100%; background: var(--panel-2); border-radius: 10px; border: 1px solid var(--border); }
+    .link { color: var(--accent); text-decoration: underline; cursor: pointer; background: none; border: none; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ÜST BAR -->
+    <div class="card between">
+      <div class="row">
+        <strong style="font-size:18px;">Fitness V2</strong>
+        <span class="badge tone-neutral">fitness_users_v2</span>
+      </div>
+      <div id="profileBar" class="row hidden">
+        <span id="profileName" style="font-weight:700;"></span>
+        <span id="profileEmail" style="color:var(--muted);font-size:13px;"></span>
+        <button id="logoutBtn" class="ghost">Çıkış</button>
+      </div>
+    </div>
+
+    <!-- AUTH EKRANI -->
+    <div id="authSection" class="grid-2">
+      <!-- GİRİŞ -->
+      <div class="card">
+        <h3>Giriş Yap</h3>
+        <form id="loginForm">
+          <div class="row" style="flex-direction:column;align-items:stretch;">
+            <input id="loginEmail" type="email" placeholder="E-posta" required />
+            <input id="loginPassword" type="password" placeholder="Şifre" required />
+            <button type="submit" class="primary">Giriş Yap</button>
+          </div>
+          <div class="row" style="margin-top:10px;justify-content:space-between;">
+            <button type="button" id="openForgotBtn" class="link">Şifremi Unuttum</button>
+            <button type="button" id="resendVerifyBtn" class="link hidden">Doğrulama E-postasını Tekrar Gönder</button>
+          </div>
+          <div id="loginMsg" class="err"></div>
+        </form>
+      </div>
+
+      <!-- KAYIT -->
+      <div class="card">
+        <h3>Yeni Sporcu Kaydı</h3>
+        <form id="registerForm">
+          <div class="row" style="flex-direction:column;align-items:stretch;">
+            <input id="regUsername" type="text" maxlength="12" placeholder="Sporcu adı (max 12, ASCII, harf+rakam)" required />
+            <input id="regEmail" type="email" placeholder="E-posta" required />
+            <input id="regPassword" type="password" maxlength="10" placeholder="Şifre (8-10, büyük/küçük harf duyarlı)" required />
+            <input id="regPhone" type="tel" placeholder="Telefon (örn: 05XX XXX XX XX)" required />
+            <select id="regGender" required>
+              <option value="">Cinsiyet seçin</option>
+              <option value="male">Erkek</option>
+              <option value="female">Kadın</option>
+            </select>
+            <input id="regAge" type="number" min="10" max="110" placeholder="Yaş" required />
+            <input id="regAvatar" type="text" placeholder="Profil fotoğrafı URL (opsiyonel)" />
+            <button type="submit" class="primary">Kayıt Ol</button>
+          </div>
+          <div id="regMsg" class="err"></div>
+        </form>
+
+        <div id="verifyNotice" class="card hidden" style="margin-top:12px;background:#0b1220;">
+          <strong>E-posta doğrulaması gerekli</strong>
+          <p style="color:var(--muted);font-size:14px;">
+            E-posta adresinize gönderilen doğrulama bağlantısına tıklayın. Doğrulama tamamlanmadan giriş yapılamaz.
+          </p>
+          <button type="button" id="goLoginLink" class="link">Kullanıcı Giriş Ekranına Dön</button>
+        </div>
+      </div>
+
+      <!-- ŞİFREMİ UNUTTUM -->
+      <div id="forgotCard" class="card hidden" style="grid-column:1 / -1;">
+        <h3>Şifremi Unuttum</h3>
+        <form id="forgotForm" class="row">
+          <input id="forgotEmail" type="email" placeholder="Kayıtlı e-posta adresiniz" required style="flex:1;" />
+          <button type="submit" class="primary">Sıfırlama Linki Gönder</button>
+          <button type="button" id="closeForgotBtn" class="ghost">İptal</button>
+        </form>
+        <div id="forgotMsg" class="ok"></div>
+      </div>
+    </div>
+
+    <!-- UYGULAMA EKRANI -->
+    <div id="appSection" class="hidden">
+      <div class="tabs">
+        <button id="tabWorkout" class="tab active">Antrenman Programı</button>
+        <button id="tabReport" class="tab">Antrenman ve Sağlık Raporu</button>
+      </div>
+
+      <!-- ANTRENMAN SEKMESİ -->
+      <div id="workoutView">
+        <div class="card between">
+          <div>
+            <h2 id="programHeaderTitle" style="margin:0;">Çekiş</h2>
+          </div>
+          <div class="row">
+            <select id="programSelect"></select>
+            <input id="selectedDate" type="date" />
+            <span id="programPerfBadge" class="badge hidden"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="margin-bottom:12px;">
+            <input id="newExName" type="text" placeholder="Yeni hareket adı (örn: Seated Cable Row)" />
+            <select id="newExMode">
+              <option value="weighted">Ağırlıklı (kg × tekrar)</option>
+              <option value="bodyweight">Vücut Ağırlığı</option>
+              <option value="duration">Süre (sn)</option>
+            </select>
+            <button id="addExBtn" class="primary">Hareket Ekle</button>
+          </div>
+          <div id="exerciseList"></div>
+        </div>
+
+        <div class="card">
+          <h3>Set Ekle</h3>
+          <div class="row">
+            <select id="setExSelect"></select>
+            <input id="setWeight" type="number" step="0.5" placeholder="Ağırlık (kg)" />
+            <input id="setReps" type="number" placeholder="Tekrar" />
+            <input id="setDuration" type="number" placeholder="Süre (sn)" />
+            <button id="saveSetBtn" class="primary">Seti Kaydet</button>
+          </div>
+          <div id="setMsg" class="ok"></div>
+        </div>
+      </div>
+
+      <!-- RAPOR SEKMESİ -->
+      <div id="reportView" class="hidden">
+        <div class="card">
+          <div class="between" style="margin-bottom:12px;">
+            <h3 style="margin:0;">Egzersiz Geçmişi Dökümü</h3>
+            <div class="row">
+              <select id="reportExSelect"></select>
+              <select id="reportRange">
+                <option value="30">Son 30 Gün</option>
+                <option value="90">Son 90 Gün</option>
+                <option value="9999">Tümü</option>
+              </select>
+              <button id="downloadChartBtn">PNG İndir</button>
+            </div>
+          </div>
+          <canvas id="historyChart" width="980" height="320"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      sendEmailVerification,
+      sendPasswordResetEmail,
+      signOut,
+      onAuthStateChanged,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      collection,
+      query,
+      where,
+      getDocs,
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Kendi Firebase yapılandırmanızı girin
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_AUTH_DOMAIN",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_STORAGE_BUCKET",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const COLLECTION_V2 = "fitness_users_v2";
+
+    // --- DOĞRULAMA KURALLARI ---
+    const ASCII_ALNUM_RE = /^[A-Za-z0-9]+$/;
+    const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+    const TR_GSM_RE = /^(?:\+90|0)?5\d{9}$/;
+
+    function countLettersAndDigits(str) {
+      const letters = (str.match(/[A-Za-z]/g) || []).length;
+      const digits = (str.match(/[0-9]/g) || []).length;
+      return { letters, digits };
+    }
+
+    function validateUsername(raw) {
+      const v = (raw || "").trim();
+      if (v.length < 2 || v.length > 12) return "Sporcu adı 2-12 karakter olmalıdır.";
+      if (!ASCII_ALNUM_RE.test(v)) return "Sporcu adında Türkçe karakter veya sembol olamaz.";
+      const { letters, digits } = countLettersAndDigits(v);
+      if (letters < 2 || digits < 2) return "Sporcu adı en az 2 harf ve en az 2 rakam içermelidir.";
+      return null;
+    }
+
+    function validatePassword(raw) {
+      const v = raw || "";
+      if (v.length < 8 || v.length > 10) return "Şifre 8-10 karakter olmalıdır.";
+      if (!ASCII_ALNUM_RE.test(v)) return "Şifrede Türkçe karakter veya sembol olamaz.";
+      const { letters, digits } = countLettersAndDigits(v);
+      if (letters < 2 || digits < 2) return "Şifre en az 2 harf ve en az 2 rakam içermelidir.";
+      return null;
+    }
+
+    function normalizePhone(raw) {
+      return (raw || "").replace(/[\s()-]/g, "");
+    }
+
+    // --- PERFORMANS HESAPLAMA ---
+    function calcUnits(sets, item, bodyWeightKg = 78) {
+      const factor = item.bodyWeightFactor ?? 1;
+      return (sets || []).reduce((sum, s) => {
+        if (item.mode === "weighted") {
+          const w = Number(s.weight ?? 0);
+          const r = Number(s.reps ?? 0);
+          return w > 0 && r > 0 ? sum + w * r : sum;
+        }
+        if (item.mode === "bodyweight") {
+          const r = Number(s.reps ?? 0);
+          const extra = Number(s.weight ?? 0);
+          const load = bodyWeightKg > 0 ? bodyWeightKg * factor + extra : extra;
+          return load > 0 && r > 0 ? sum + load * r : sum;
+        }
+        const sec = Number(s.durationSec ?? 0);
+        return sec > 0 ? sum + sec : sum;
+      }, 0);
+    }
+
+    function getStatus(scorePct, completed, hasBaseline) {
+      if (!completed) return "pending";
+      if (!hasBaseline || scorePct === null) return "first_record";
+      if (scorePct > 102) return "better";
+      if (scorePct < 98) return "worse";
+      return "same";
+    }
+
+    function formatBadge(scorePct, status) {
+      if (status === "pending") return { text: "Beklemede", cls: "tone-neutral" };
+      if (status === "first_record" || scorePct === null) return { text: "İlk Kayıt", cls: "tone-neutral" };
+      const pct = `%${scorePct.toFixed(1)}`;
+      if (status === "better") return { text: `${pct} · Daha İyi`, cls: "tone-success" };
+      if (status === "worse") return { text: `${pct} · Geride`, cls: "tone-danger" };
+      return { text: `${pct} · Aynı`, cls: "tone-warn" };
+    }
+
+    function evaluateWorkout(exercises, history, selectedDate, bodyWeightKg) {
+      const priorLogs = history
+        .filter((h) => h.date < selectedDate && h.sets?.length)
+        .sort((a, b) => a.date === b.date ? (a.updatedAt ?? 0) - (b.updatedAt ?? 0) : a.date.localeCompare(b.date));
+
+      const todayLogs = history.filter((h) => h.date === selectedDate);
+
+      const exResults = exercises.map((ex) => {
+        const lastPrior = [...priorLogs].reverse().find((h) => h.exerciseKey === ex.exerciseKey);
+        const currSets = todayLogs.filter((h) => h.exerciseKey === ex.exerciseKey).flatMap((h) => h.sets || []);
+        const baselineUnits = calcUnits(lastPrior?.sets || [], ex, bodyWeightKg);
+        const currUnits = calcUnits(currSets, ex, bodyWeightKg);
+        const completed = currUnits > 0;
+        const hasBaseline = baselineUnits > 0;
+        const scorePct = completed && hasBaseline ? Number(((currUnits / baselineUnits) * 100).toFixed(1)) : null;
+        return {
+          exerciseKey: ex.exerciseKey,
+          name: ex.name,
+          completed,
+          scorePct,
+          status: getStatus(scorePct, completed, hasBaseline),
+        };
+      });
+
+      const completedCount = exResults.filter((r) => r.completed).length;
+      let baseVol = 0, currVol = 0;
+      exercises.forEach((ex, i) => {
+        if (ex.mode === "duration") return;
+        const lastPrior = [...priorLogs].reverse().find((h) => h.exerciseKey === ex.exerciseKey);
+        const currSets = todayLogs.filter((h) => h.exerciseKey === ex.exerciseKey).flatMap((h) => h.sets || []);
+        const b = calcUnits(lastPrior?.sets || [], ex, bodyWeightKg);
+        const c = calcUnits(currSets, ex, bodyWeightKg);
+        if (c > 0 && b > 0) { baseVol += b; currVol += c; }
+      });
+
+      const workoutScorePct = baseVol > 0 ? Number(((currVol / baseVol) * 100).toFixed(1)) : null;
+      const workoutStatus = completedCount === 0 ? "pending" : workoutScorePct === null ? "first_record" : getStatus(workoutScorePct, true, true);
+
+      return { completedCount, workoutScorePct, workoutStatus, exResults };
+    }
+
+    // --- UYGULAMA DURUMU ---
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    let currentUid = null;
+    let state = {
+      username: "",
+      email: "",
+      age: 30,
+      selectedProgramId: "pull",
+      selectedDate: todayStr(),
+      programs: [
+        {
+          id: "pull",
+          name: "Çekiş",
+          exercises: [
+            { exerciseKey: "lat_pulldown", name: "Lat Pulldown", mode: "weighted", order: 1 },
+            { exerciseKey: "seated_row", name: "Seated Cable Row", mode: "weighted", order: 2 },
+          ],
+        },
+      ],
+      history: [],
+    };
+
+    // --- FIRESTORE SENKRON ---
+    async function saveUserV2() {
+      if (!currentUid) return;
+      await setDoc(
+        doc(db, COLLECTION_V2, currentUid),
+        {
+          username: state.username,
+          usernameLower: state.username.toLowerCase(),
+          email: state.email,
+          age: state.age,
+          programs: state.programs,
+          history: state.history,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+
+    async function isUsernameTaken(username) {
+      const q = query(collection(db, COLLECTION_V2), where("usernameLower", "==", username.toLowerCase()));
+      const snap = await getDocs(q);
+      return !snap.empty;
+    }
+
+    // --- HAREKET SIRALAMA (1..N + OTOMATİK KAYDIRMA) ---
+    function reorderExercises(program, exerciseKey, newOrderRaw) {
+      const n = program.exercises.length;
+      const target = Number(newOrderRaw);
+      if (!Number.isInteger(target) || target < 1 || target > n) {
+        alert(`Sıra numarası 1 ile ${n} arasında olmalıdır.`);
+        return;
+      }
+      const sorted = [...program.exercises].sort((a, b) => a.order - b.order);
+      const idx = sorted.findIndex((e) => e.exerciseKey === exerciseKey);
+      if (idx === -1) return;
+      const [moved] = sorted.splice(idx, 1);
+      sorted.splice(target - 1, 0, moved);
+      program.exercises = sorted.map((ex, i) => ({ ...ex, order: i + 1 }));
+    }
+
+    // --- SET EKLE VARSAYILANLARI (SADECE HAREKET ADI + EN GÜNCEL TARİH) ---
+    function fillDefaultSetInputs(exerciseName) {
+      const matches = state.history
+        .filter((h) => h.exerciseName === exerciseName && h.sets?.length)
+        .sort((a, b) => a.date === b.date ? (b.updatedAt ?? 0) - (a.updatedAt ?? 0) : b.date.localeCompare(a.date));
+
+      const latest = matches[0]?.sets?.at(-1);
+      document.getElementById("setWeight").value = latest?.weight ?? "";
+      document.getElementById("setReps").value = latest?.reps ?? "";
+      document.getElementById("setDuration").value = latest?.durationSec ?? "";
+    }
+
+    // --- RENDER ---
+    function renderAll() {
+      const prog = state.programs.find((p) => p.id === state.selectedProgramId) || state.programs[0];
+      prog.exercises.sort((a, b) => a.order - b.order);
+
+      const progSelect = document.getElementById("programSelect");
+      progSelect.innerHTML = state.programs.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+      progSelect.value = prog.id;
+      document.getElementById("selectedDate").value = state.selectedDate;
+
+      const evalRes = evaluateWorkout(prog.exercises, state.history, state.selectedDate, 78);
+
+      // Son yapılan antrenman özeti başlıkta
+      const priorDates = [...new Set(state.history.filter((h) => h.date < state.selectedDate && h.sets?.length).map((h) => h.date))].sort();
+      let headerSuffix = "";
+      if (priorDates.length) {
+        const lastDate = priorDates.at(-1);
+        const prevEval = evaluateWorkout(prog.exercises, state.history, lastDate, 78);
+        if (prevEval.workoutScorePct !== null) {
+          headerSuffix = ` — Son Antrenman (${lastDate}): %${prevEval.workoutScorePct.toFixed(1)}`;
+        }
+      }
+      document.getElementById("programHeaderTitle").textContent = `${prog.name}${headerSuffix}`;
+
+      const progBadge = document.getElementById("programPerfBadge");
+      if (evalRes.completedCount > 0) {
+        const b = formatBadge(evalRes.workoutScorePct, evalRes.workoutStatus);
+        progBadge.textContent = b.text;
+        progBadge.className = `badge ${b.cls}`;
+        progBadge.classList.remove("hidden");
+      } else {
+        progBadge.classList.add("hidden");
+      }
+
+      // Hareket listesi
+      const exList = document.getElementById("exerciseList");
+      exList.innerHTML = prog.exercises.map((ex) => {
+        const r = evalRes.exResults.find((x) => x.exerciseKey === ex.exerciseKey);
+        const badgeHtml = r && r.completed
+          ? (() => { const b = formatBadge(r.scorePct, r.status); return `<span class="badge ${b.cls}">${b.text}</span>`; })()
+          : "";
+        return `
+          <div class="ex-row">
+            <button type="button" class="order-btn" data-order-key="${ex.exerciseKey}" title="Sırayı değiştirmek için tıkla">${ex.order}</button>
+            <div><strong>${ex.name}</strong> <span style="color:var(--muted);font-size:12px;">(${ex.mode})</span></div>
+            <div>${badgeHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      exList.querySelectorAll("[data-order-key]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const key = btn.dataset.orderKey;
+          const val = prompt(`Yeni sıra numarası (1 - ${prog.exercises.length}):`, btn.textContent.trim());
+          if (val === null) return;
+          reorderExercises(prog, key, val);
+          renderAll();
+          await saveUserV2();
+        });
+      });
+
+      // Set seçici
+      const setExSelect = document.getElementById("setExSelect");
+      const prevSelected = setExSelect.value;
+      setExSelect.innerHTML = prog.exercises.map((ex) => `<option value="${ex.name}">${ex.name}</option>`).join("");
+      if (prevSelected && prog.exercises.some((e) => e.name === prevSelected)) setExSelect.value = prevSelected;
+      fillDefaultSetInputs(setExSelect.value);
+
+      // Rapor seçici
+      const reportExSelect = document.getElementById("reportExSelect");
+      const prevReportEx = reportExSelect.value;
+      const allNames = [...new Set(prog.exercises.map((e) => e.name))];
+      reportExSelect.innerHTML = allNames.map((n) => `<option value="${n}">${n}</option>`).join("");
+      if (prevReportEx && allNames.includes(prevReportEx)) reportExSelect.value = prevReportEx;
+      renderHistoryChart();
+    }
+
+    // --- ÇUBUK GRAFİK (HACİM + MAX AĞIRLIK) ---
+    function renderHistoryChart() {
+      const canvas = document.getElementById("historyChart");
+      const ctx = canvas.getContext("2d");
+      const exName = document.getElementById("reportExSelect").value;
+      const days = Number(document.getElementById("reportRange").value || 30);
+
+      const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+      const map = new Map();
+
+      state.history
+        .filter((h) => h.exerciseName === exName && h.date >= cutoff && h.sets?.length)
+        .forEach((h) => {
+          const entry = map.get(h.date) || { date: h.date, volume: 0, maxWeight: 0 };
+          h.sets.forEach((s) => {
+            const w = Number(s.weight ?? 0);
+            const r = Number(s.reps ?? 0);
+            if (w > 0 && r > 0) entry.volume += w * r;
+            if (w > entry.maxWeight) entry.maxWeight = w;
+          });
+          map.set(h.date, entry);
+        });
+
+      const bars = [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!bars.length) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "14px system-ui";
+        ctx.fillText("Seçili hareket ve tarih aralığında kayıt yok.", 20, 40);
+        return;
+      }
+
+      const pad = { top: 36, right: 20, bottom: 42, left: 60 };
+      const plotW = canvas.width - pad.left - pad.right;
+      const plotH = canvas.height - pad.top - pad.bottom;
+      const maxVol = Math.max(...bars.map((b) => b.volume), 1);
+      const stepX = plotW / bars.length;
+      const barW = Math.max(12, Math.min(48, stepX * 0.6));
+
+      bars.forEach((b, i) => {
+        const x = pad.left + i * stepX + (stepX - barW) / 2;
+        const bh = (b.volume / maxVol) * plotH;
+        const y = canvas.height - pad.bottom - bh;
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(x, y, barW, bh);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "600 11px system-ui";
+        ctx.textAlign = "center";
+        if (b.maxWeight > 0) ctx.fillText(`${b.maxWeight}kg`, x + barW / 2, Math.max(14, y - 6));
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(b.date.slice(5), x + barW / 2, canvas.height - pad.bottom + 18);
+      });
+    }
+
+    // --- OLAYLAR ---
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("regMsg");
+      msg.textContent = "";
+
+      const username = document.getElementById("regUsername").value.trim();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      const phone = normalizePhone(document.getElementById("regPhone").value);
+      const gender = document.getElementById("regGender").value;
+      const age = Number(document.getElementById("regAge").value);
+      const avatarUrl = document.getElementById("regAvatar").value.trim();
+
+      const uErr = validateUsername(username);
+      if (uErr) return (msg.textContent = uErr);
+      if (!EMAIL_RE.test(email)) return (msg.textContent = "Geçerli bir e-posta girin.");
+      const pErr = validatePassword(password);
+      if (pErr) return (msg.textContent = pErr);
+      if (!TR_GSM_RE.test(phone)) return (msg.textContent = "Geçerli bir telefon numarası girin.");
+      if (!gender || !age) return (msg.textContent = "Profil resmi hariç tüm alanlar zorunludur.");
+
+      try {
+        if (await isUsernameTaken(username)) {
+          msg.textContent = "Bu sporcu adı zaten kayıtlı.";
+          return;
+        }
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await sendEmailVerification(cred.user);
+
+        await setDoc(doc(db, COLLECTION_V2, cred.user.uid), {
+          username,
+          usernameLower: username.toLowerCase(),
+          email,
+          phone,
+          gender,
+          age,
+          avatarUrl: avatarUrl || null,
+          programs: state.programs,
+          history: [],
+          createdAt: serverTimestamp(),
+        });
+
+        await signOut(auth);
+        document.getElementById("verifyNotice").classList.remove("hidden");
+      } catch (err) {
+        msg.textContent = err.code === "auth/email-already-in-use"
+          ? "Bu e-posta adresi zaten kullanımda."
+          : err.message;
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("loginMsg");
+      msg.textContent = "";
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        if (!cred.user.emailVerified) {
+          document.getElementById("resendVerifyBtn").classList.remove("hidden");
+          await signOut(auth);
+          msg.textContent = "E-posta adresiniz henüz doğrulanmadı. Gelen kutunuzu kontrol edin.";
+        }
+      } catch (err) {
+        msg.textContent = "E-posta veya şifre hatalı.";
+      }
+    });
+
+    document.getElementById("openForgotBtn").addEventListener("click", () => {
+      document.getElementById("forgotCard").classList.remove("hidden");
+    });
+    document.getElementById("closeForgotBtn").addEventListener("click", () => {
+      document.getElementById("forgotCard").classList.add("hidden");
+    });
+    document.getElementById("forgotForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
+      await sendPasswordResetEmail(auth, email);
+      document.getElementById("forgotMsg").textContent = "Eğer hesap mevcutsa şifre sıfırlama bağlantısı gönderildi.";
+    });
+
+    document.getElementById("goLoginLink").addEventListener("click", () => {
+      document.getElementById("verifyNotice").classList.add("hidden");
+      document.getElementById("loginEmail").focus();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+
+    document.getElementById("selectedDate").addEventListener("change", (e) => {
+      state.selectedDate = e.target.value || todayStr();
+      renderAll();
+    });
+
+    document.getElementById("setExSelect").addEventListener("change", (e) => {
+      fillDefaultSetInputs(e.target.value);
+    });
+
+    document.getElementById("saveSetBtn").addEventListener("click", async () => {
+      const prog = state.programs.find((p) => p.id === state.selectedProgramId) || state.programs[0];
+      const exName = document.getElementById("setExSelect").value;
+      const ex = prog.exercises.find((x) => x.name === exName);
+      if (!ex) return;
+
+      const setObj = {
+        weight: Number(document.getElementById("setWeight").value || 0),
+        reps: Number(document.getElementById("setReps").value || 0),
+        durationSec: Number(document.getElementById("setDuration").value || 0),
+      };
+
+      const existing = state.history.find((h) => h.date === state.selectedDate && h.exerciseKey === ex.exerciseKey);
+      if (existing) {
+        existing.sets.push(setObj);
+        existing.updatedAt = Date.now();
+      } else {
+        state.history.push({
+          id: `${state.selectedDate}_${ex.exerciseKey}`,
+          date: state.selectedDate,
+          exerciseKey: ex.exerciseKey,
+          exerciseName: ex.name,
+          sets: [setObj],
+          updatedAt: Date.now(),
+        });
+      }
+
+      document.getElementById("setMsg").textContent = "Set kaydedildi ve performans güncellendi.";
+      renderAll();
+      await saveUserV2();
+    });
+
+    document.getElementById("addExBtn").addEventListener("click", async () => {
+      const name = document.getElementById("newExName").value.trim();
+      const mode = document.getElementById("newExMode").value;
+      if (!name) return;
+      const prog = state.programs.find((p) => p.id === state.selectedProgramId) || state.programs[0];
+      const key = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${Date.now().toString().slice(-4)}`;
+      prog.exercises.push({ exerciseKey: key, name, mode, order: prog.exercises.length + 1 });
+      document.getElementById("newExName").value = "";
+      renderAll();
+      await saveUserV2();
+    });
+
+    document.getElementById("tabWorkout").addEventListener("click", () => {
+      document.getElementById("tabWorkout").classList.add("active");
+      document.getElementById("tabReport").classList.remove("active");
+      document.getElementById("workoutView").classList.remove("hidden");
+      document.getElementById("reportView").classList.add("hidden");
+    });
+
+    document.getElementById("tabReport").addEventListener("click", () => {
+      document.getElementById("tabReport").classList.add("active");
+      document.getElementById("tabWorkout").classList.remove("active");
+      document.getElementById("reportView").classList.remove("hidden");
+      document.getElementById("workoutView").classList.add("hidden");
+      renderHistoryChart();
+    });
+
+    document.getElementById("reportExSelect").addEventListener("change", renderHistoryChart);
+    document.getElementById("reportRange").addEventListener("change", renderHistoryChart);
+    document.getElementById("downloadChartBtn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = `egzersiz-gecmisi-${document.getElementById("reportExSelect").value}.png`;
+      a.href = document.getElementById("historyChart").toDataURL("image/png");
+      a.click();
+    });
+
+    // --- AUTH DİNLEYİCİ ---
+    onAuthStateChanged(auth, async (user) => {
+      if (!user || !user.emailVerified) {
+        currentUid = null;
+        document.getElementById("authSection").classList.remove("hidden");
+        document.getElementById("appSection").classList.add("hidden");
+        document.getElementById("profileBar").classList.add("hidden");
+        return;
+      }
+
+      currentUid = user.uid;
+      const snap = await getDoc(doc(db, COLLECTION_V2, user.uid));
+      if (snap.exists()) {
+        const d = snap.data();
+        state.username = d.username || "";
+        state.email = d.email || user.email;
+        state.age = d.age || 30;
+        if (Array.isArray(d.programs) && d.programs.length) state.programs = d.programs;
+        if (Array.isArray(d.history)) state.history = d.history;
+      }
+
+      document.getElementById("profileName").textContent = state.username;
+      document.getElementById("profileEmail").textContent = state.email;
+      document.getElementById("profileBar").classList.remove("hidden");
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("appSection").classList.remove("hidden");
+      renderAll();
+    });
+  </script>
+</body>
+</html>
